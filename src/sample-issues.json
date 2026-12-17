@@ -1,0 +1,31 @@
+[
+  {
+    "key": "SAMPLE-SEC-1",
+    "rule": "javascript:S2077",
+    "severity": "BLOCKER",
+    "type": "VULNERABILITY",
+    "component": "titodoni_rondamalam:src/app.js",
+    "line": 1,
+    "message": "Make sure using a dynamically formatted SQL query is safe here.",
+    "status": "OPEN"
+  },
+  {
+    "key": "SAMPLE-SAFE-1",
+    "rule": "javascript:S1481",
+    "severity": "MAJOR",
+    "type": "CODE_SMELL",
+    "component": "titodoni_rondamalam:samples/sample-target.js",
+    "line": 2,
+    "message": "Remove the unused local variable \"unusedValue\".",
+    "status": "OPEN"
+  },
+  {
+    "key": "SAMPLE-NO-LOC-1",
+    "rule": "javascript:S1135",
+    "severity": "MINOR",
+    "type": "CODE_SMELL",
+    "component": "titodoni_rondamalam:src/config.js",
+    "message": "Complete the task associated to this TODO comment.",
+    "status": "OPEN"
+  }
+]

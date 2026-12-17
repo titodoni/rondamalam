@@ -1,0 +1,6 @@
+{
+  "scheduleId": "nightly-sonar-fix",
+  "cadence": "daily",
+  "hourUtc": 2,
+  "lastRunAt": null
+}

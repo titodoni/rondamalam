@@ -1,0 +1,6 @@
+node_modules/
+.env
+.omega-state/
+coverage/
+*.log
+my-night-shift/

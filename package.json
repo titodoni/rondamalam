@@ -1,0 +1,25 @@
+{
+  "name": "omega-night-shift",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Crash-safe two-agent nightly SonarQube triage and Tirion fix shift built with Omega",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "tick": "node src/index.js tick",
+    "soak": "node src/index.js soak",
+    "resume": "node src/index.js resume",
+    "demo": "node src/index.js demo",
+    "test": "node --test test/*.test.js",
+    "test:coverage": "node -e \"require('node:fs').mkdirSync('coverage',{recursive:true})\" && node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info test/*.test.js",
+    "check": "npm run test:coverage"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "^1.4.2",
+    "@future-agi/omega-memory": "^1.4.2",
+    "@future-agi/omega-sdk": "^1.4.2"
+  }
+}

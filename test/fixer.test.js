@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { resolveConfig } from "../src/config.js";
+import { loadProgress, runFixLoop } from "../src/fixer.js";
+import { buildTriageResult } from "../src/sonar.js";
+import { createTempWorkspace, fakeFixOptions } from "./helpers.js";
+
+async function sampleTriage(workspace, config) {
+  return buildTriageResult(config, { workspaceRoot: workspace.root });
+}
+
+test("runFixLoop keeps a passing change and skips it on a repeated run", async (t) => {
+  const workspace = createTempWorkspace(t);
+  const config = resolveConfig(workspace);
+  const triage = await sampleTriage(workspace, config);
+  const events = [];
+  const target = join(workspace.root, "samples", "sample-target.js");
+
+  const result = await runFixLoop({
+    config,
+    workspaceRoot: workspace.root,
+    runId: "fix-pass",
+    triage,
+    logEvent: (event) => events.push(event),
+    ...fakeFixOptions()
+  });
+
+  assert.equal(result.mode, "sample");
+  assert.equal(result.fixed.length, 1);
+  assert.equal(result.fixed[0].key, "SAMPLE-SAFE-1");
+  assert.equal(result.rejected.length, 0);
+  assert.equal(result.humanAttention.length, 2);
+  assert.doesNotMatch(readFileSync(target, "utf8"), /unusedValue/);
+  assert.equal(loadProgress(config, "fix-pass").issues["SAMPLE-SAFE-1"].status, "fixed");
+  assert.ok(events.some((event) => event.kind === "issue.kept"));
+
+  let tirionCalls = 0;
+  const repeated = await runFixLoop({
+    config,
+    workspaceRoot: workspace.root,
+    runId: "fix-pass",
+    triage,
+    ...fakeFixOptions({
+      tirionRunner: async () => {
+        tirionCalls += 1;
+        return { ok: true, exitCode: 0, stdout: "", stderr: "", timedOut: false };
+      }
+    })
+  });
+  assert.equal(tirionCalls, 0);
+  assert.equal(repeated.fixed.length, 1);
+});
+
+test("runFixLoop reverts a change when the quality gate fails", async (t) => {
+  const workspace = createTempWorkspace(t);
+  const config = resolveConfig(workspace);
+  const triage = await sampleTriage(workspace, config);
+  const target = join(workspace.root, "samples", "sample-target.js");
+  const original = readFileSync(target, "utf8");
+
+  const result = await runFixLoop({
+    config,
+    workspaceRoot: workspace.root,
+    runId: "fix-gate-fail",
+    triage,
+    ...fakeFixOptions({ gatePass: false })
+  });
+
+  assert.equal(result.fixed.length, 0);
+  assert.equal(result.rejected.length, 1);
+  assert.equal(result.rejected[0].key, "SAMPLE-SAFE-1");
+  assert.equal(result.rejected[0].reverted, true);
+  assert.match(result.rejected[0].reason, /simulated gate failure/);
+  assert.equal(readFileSync(target, "utf8"), original);
+  assert.equal(loadProgress(config, "fix-gate-fail").issues["SAMPLE-SAFE-1"].status, "rejected");
+});
+
+test("runFixLoop reverts a change when Tirion fails and surfaces triage errors", async (t) => {
+  const workspace = createTempWorkspace(t);
+  const config = resolveConfig(workspace);
+  const triage = await sampleTriage(workspace, config);
+  const target = join(workspace.root, "samples", "sample-target.js");
+  const original = readFileSync(target, "utf8");
+
+  const result = await runFixLoop({
+    config,
+    workspaceRoot: workspace.root,
+    runId: "fix-tirion-fail",
+    triage: { ...triage, error: "HTTP 401 Unauthorized" },
+    ...fakeFixOptions({
+      tirionRunner: async () => ({ ok: false, exitCode: 1, stdout: "", stderr: "failed", timedOut: false })
+    })
+  });
+
+  assert.equal(result.rejected.length, 1);
+  assert.equal(result.rejected[0].reverted, true);
+  assert.match(result.rejected[0].reason, /Tirion exited with code 1/);
+  assert.equal(readFileSync(target, "utf8"), original);
+  assert.ok(result.humanAttention.some((issue) => issue.key === "SONAR-TRIAGE"));
+  assert.ok(existsSync(join(workspace.stateDir, "progress", "fix-tirion-fail.json")));
+});
