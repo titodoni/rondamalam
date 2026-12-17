@@ -13,7 +13,7 @@
 - SonarCloud project key: `titodoni_rondamalam`
 - Organization: `titodoni`
 - Quality gate enforced in CI by `.github/workflows/sonar.yml` with `sonar.qualitygate.wait=true`
-- Required GitHub Actions secret: `SONAR_TOKEN` (add in repository Settings -> Secrets and variables -> Actions)
+- Required GitHub Actions secret: `SONAR_TOKEN` (add in repository Settings -> Secrets and variables -> Actions); until added, CI runs tests and skips the scan with a warning
 - If the SonarCloud project has Automatic Analysis enabled, disable it so the GitHub Actions analysis reports the gate
 - Confirm the quality gate is `Passed` on `main` after the first workflow run
 
