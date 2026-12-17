@@ -2,21 +2,12 @@ import { join } from "node:path";
 import { runShellCommand } from "./command.js";
 import { atomicWriteText, nowIso } from "./logging.js";
 import { safeIssueKey } from "./snapshot.js";
+import { sonarUrl } from "./sonar-url.js";
 
 const DEFAULT_FETCH_TIMEOUT_MS = 15_000;
 
 export function isSampleMode(config) {
   return !config.sonarToken;
-}
-
-function sonarUrl(config, path, params = {}) {
-  const url = new URL(`${config.sonarHostUrl.replace(/\/+$/, "")}${path}`);
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null && value !== "") {
-      url.searchParams.set(key, String(value));
-    }
-  }
-  return url;
 }
 
 export async function fetchSonarJson(config, path, params = {}, { fetchImpl = fetch, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS } = {}) {

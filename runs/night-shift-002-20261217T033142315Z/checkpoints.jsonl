@@ -1,0 +1,5 @@
+{"timestamp":"2026-12-17T03:31:42.322Z","phase":"after_superstep","superstep":0,"completedNodeIds":["input"],"nextNodeIds":["triage"]}
+{"timestamp":"2026-12-17T03:31:43.511Z","phase":"after_superstep","superstep":1,"completedNodeIds":["input","triage"],"nextNodeIds":["fixer"]}
+{"timestamp":"2026-12-17T03:31:43.557Z","phase":"after_superstep","superstep":2,"completedNodeIds":["input","triage","fixer"],"nextNodeIds":["final"]}
+{"timestamp":"2026-12-17T03:31:43.559Z","phase":"after_superstep","superstep":3,"completedNodeIds":["input","triage","fixer","final"],"nextNodeIds":[]}
+{"timestamp":"2026-12-17T03:31:43.560Z","phase":"finished","superstep":3,"completedNodeIds":["input","triage","fixer","final"],"nextNodeIds":[]}

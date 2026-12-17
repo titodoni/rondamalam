@@ -101,3 +101,30 @@ test("runFixLoop reverts a change when Tirion fails and surfaces triage errors",
   assert.ok(result.humanAttention.some((issue) => issue.key === "SONAR-TRIAGE"));
   assert.ok(existsSync(join(workspace.stateDir, "progress", "fix-tirion-fail.json")));
 });
+
+test("runFixLoop clears SONAR_TOKEN for local checks so tests stay in sample mode", async (t) => {
+  const workspace = createTempWorkspace(t);
+  const sampleConfig = resolveConfig(workspace);
+  const liveConfig = resolveConfig({
+    ...workspace,
+    env: { ...workspace.env, SONAR_TOKEN: "live-token" }
+  });
+  const triage = await sampleTriage(workspace, sampleConfig);
+  let seenEnv;
+
+  const result = await runFixLoop({
+    config: liveConfig,
+    workspaceRoot: workspace.root,
+    runId: "fix-local-env",
+    triage,
+    ...fakeFixOptions({
+      localCheckRunner: async ({ env }) => {
+        seenEnv = env;
+        return { ok: true, exitCode: 0, timedOut: false, stdout: "ok", stderr: "" };
+      }
+    })
+  });
+
+  assert.equal(result.fixed.length, 1);
+  assert.equal(seenEnv.SONAR_TOKEN, "");
+});

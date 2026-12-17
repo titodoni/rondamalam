@@ -347,6 +347,7 @@ export async function runFixLoop({
       localResult = await localCheckRunner({
         command: config.localCheckCommand,
         cwd: workspaceRoot,
+        env: { SONAR_TOKEN: "" },
         workspaceRoot,
         timeoutMs: config.localCheckTimeoutMs,
         config,

@@ -1,0 +1,152 @@
+{
+  "runId": "live-demo",
+  "mode": "live",
+  "source": "sonar",
+  "notice": null,
+  "projectKey": "titodoni_rondamalam",
+  "hostUrl": "https://sonarcloud.io",
+  "error": null,
+  "generatedAt": "2026-12-17T03:06:16.501Z",
+  "fixed": [],
+  "rejected": [
+    {
+      "key": "AaKB4qdatuvjk8BbzUJI",
+      "rule": "javascript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "file": "src/config.js",
+      "line": 31,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "rank": 1,
+      "reason": "Local checks failed with exit code 1.",
+      "reverted": true,
+      "restoreError": null,
+      "gate": null,
+      "tirion": {
+        "exitCode": 0,
+        "timedOut": false,
+        "logPath": "/home/tito/tirion/runs/live-demo/tirion/AaKB4qdatuvjk8BbzUJI.log"
+      },
+      "finishedAt": "2026-12-17T03:02:58.767Z"
+    },
+    {
+      "key": "AaKB4qdatuvjk8BbzUJJ",
+      "rule": "javascript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "file": "src/config.js",
+      "line": 64,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "rank": 2,
+      "reason": "Local checks failed with exit code 1.",
+      "reverted": true,
+      "restoreError": null,
+      "gate": null,
+      "tirion": {
+        "exitCode": 0,
+        "timedOut": false,
+        "logPath": "/home/tito/tirion/runs/live-demo/tirion/AaKB4qdatuvjk8BbzUJJ.log"
+      },
+      "finishedAt": "2026-12-17T03:04:02.914Z"
+    },
+    {
+      "key": "AaKB4qdXtuvjk8BbzUJH",
+      "rule": "javascript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "file": "src/gate.js",
+      "line": 13,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "rank": 3,
+      "reason": "Local checks failed with exit code 1.",
+      "reverted": true,
+      "restoreError": null,
+      "gate": null,
+      "tirion": {
+        "exitCode": 0,
+        "timedOut": false,
+        "logPath": "/home/tito/tirion/runs/live-demo/tirion/AaKB4qdXtuvjk8BbzUJH.log"
+      },
+      "finishedAt": "2026-12-17T03:05:11.680Z"
+    },
+    {
+      "key": "AaKB4qb9tuvjk8BbzUJG",
+      "rule": "javascript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "file": "src/sonar.js",
+      "line": 71,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "rank": 4,
+      "reason": "Local checks failed with exit code 1.",
+      "reverted": true,
+      "restoreError": null,
+      "gate": null,
+      "tirion": {
+        "exitCode": 0,
+        "timedOut": false,
+        "logPath": "/home/tito/tirion/runs/live-demo/tirion/AaKB4qb9tuvjk8BbzUJG.log"
+      },
+      "finishedAt": "2026-12-17T03:06:16.499Z"
+    }
+  ],
+  "humanAttention": [],
+  "issues": [
+    {
+      "key": "AaKB4qdatuvjk8BbzUJI",
+      "rule": "javascript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_rondamalam:src/config.js",
+      "file": "src/config.js",
+      "line": 31,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "status": "OPEN",
+      "rank": 1,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKB4qdatuvjk8BbzUJJ",
+      "rule": "javascript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_rondamalam:src/config.js",
+      "file": "src/config.js",
+      "line": 64,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "status": "OPEN",
+      "rank": 2,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKB4qdXtuvjk8BbzUJH",
+      "rule": "javascript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_rondamalam:src/gate.js",
+      "file": "src/gate.js",
+      "line": 13,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "status": "OPEN",
+      "rank": 3,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKB4qb9tuvjk8BbzUJG",
+      "rule": "javascript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_rondamalam:src/sonar.js",
+      "file": "src/sonar.js",
+      "line": 71,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "status": "OPEN",
+      "rank": 4,
+      "safe": true,
+      "unsafeReason": null
+    }
+  ]
+}

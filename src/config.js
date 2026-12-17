@@ -28,7 +28,7 @@ export function readSonarProjectKey(workspaceRoot) {
     if (!trimmed || trimmed.startsWith("#")) {
       continue;
     }
-    const match = /^sonar\.projectKey\s*=\s*(.+)$/.exec(trimmed);
+    const match = /^sonar\.projectKey\s*=\s*(\S.*)$/.exec(trimmed);
     if (match) {
       return match[1].trim();
     }
@@ -61,7 +61,10 @@ export function resolveConfig(overrides = {}) {
   }
 
   const sonarToken = overrides.sonarToken ?? env.SONAR_TOKEN ?? "";
-  const sonarHostUrl = String(overrides.sonarHostUrl ?? env.SONAR_HOST_URL ?? DEFAULT_SONAR_HOST_URL).replace(/\/+$/, "");
+  let sonarHostUrl = String(overrides.sonarHostUrl ?? env.SONAR_HOST_URL ?? DEFAULT_SONAR_HOST_URL);
+  while (sonarHostUrl.endsWith("/")) {
+    sonarHostUrl = sonarHostUrl.slice(0, -1);
+  }
   const sonarProjectKey =
     overrides.sonarProjectKey ??
     env.SONAR_PROJECT_KEY ??

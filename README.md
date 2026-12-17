@@ -87,7 +87,7 @@ Copy `.env.example` to `.env`; the CLI loads `.env` automatically when present.
 | `SONAR_HOST_URL` | `https://sonarcloud.io` | SonarQube host. |
 | `SONAR_PROJECT_KEY` | `sonar.projectKey` from `sonar-project.properties` | Project key to query and gate-check. |
 | `SONAR_ORGANIZATION` | unset | SonarCloud organization key, when required. |
-| `SONAR_ANALYSIS_COMMAND` | `sonar-scanner` | Command run to produce a fresh analysis before checking the gate. |
+| `SONAR_ANALYSIS_COMMAND` | `sonar-scanner` (`npx --yes sonarqube-scanner` in `.env.example`) | Command run to produce a fresh analysis before checking the gate. |
 | `SONAR_ANALYSIS_TIMEOUT_MS` | `300000` | Analysis command timeout. |
 | `SONAR_GATE_TIMEOUT_MS` | `120000` | How long to wait for a fresh analysis/quality gate. |
 | `SONAR_GATE_POLL_MS` | `3000` | Poll interval while waiting for the fresh analysis. |
@@ -157,7 +157,7 @@ This repository is connected to the SonarCloud project `titodoni_rondamalam` (or
 
 ```bash
 npm run test:coverage
-sonar-scanner
+npx --yes sonarqube-scanner
 ```
 
 Set `SONAR_HOST_URL`, `SONAR_TOKEN`, and (for SonarCloud) `SONAR_ORGANIZATION` in your environment or scanner configuration. The `npm run check` script runs the coverage suite that the quality gate depends on.
@@ -166,6 +166,6 @@ Set `SONAR_HOST_URL`, `SONAR_TOKEN`, and (for SonarCloud) `SONAR_ORGANIZATION` i
 
 - Built with Tirion and runs the agent team on Omega.
 - Challenge repository: public repo `titodoni/rondamalam` with an MIT `LICENSE`, README, and no committed secrets.
-- Run the agents unattended for at least 6 hours during the hackathon with `npm run soak` and commit the timestamped logs in `runs/` (for example `runs/soak.jsonl` and `runs/<runId>/events.jsonl`).
+- Run the agents unattended for at least 6 hours during the hackathon with `npm run soak` and commit the timestamped logs in `runs/` (for example `runs/soak.jsonl` and `runs/<runId>/events.jsonl`). Live verification logs are already in `runs/live-demo/` and `runs/live-demo-2/`.
 - Pull-the-plug test: stop the process mid-run (for example after the Triage checkpoint) and restart with `npm run resume` or `npm run tick`; finished steps are not repeated.
 - Demo video must be 3 minutes or less and show Tirion, the agents at work, the SonarQube quality gate, and the pull-the-plug test.

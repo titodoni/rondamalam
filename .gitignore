@@ -2,5 +2,6 @@ node_modules/
 .env
 .omega-state/
 coverage/
+.scannerwork/
 *.log
 my-night-shift/

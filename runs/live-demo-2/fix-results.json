@@ -1,0 +1,322 @@
+{
+  "runId": "live-demo-2",
+  "mode": "live",
+  "source": "sonar",
+  "notice": null,
+  "projectKey": "titodoni_rondamalam",
+  "hostUrl": "https://sonarcloud.io",
+  "error": null,
+  "generatedAt": "2026-12-17T03:16:49.652Z",
+  "fixed": [
+    {
+      "key": "AaKB4qdatuvjk8BbzUJI",
+      "rule": "javascript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "file": "src/config.js",
+      "line": 31,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "rank": 1,
+      "gate": {
+        "passed": true,
+        "mode": "live",
+        "status": "OK",
+        "reason": "SonarQube quality gate passed after a fresh analysis.",
+        "analysisKey": "58d0510e-ba69-4ced-b65d-90ecf69ce365",
+        "conditions": [
+          {
+            "status": "OK",
+            "metricKey": "new_reliability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_maintainability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_coverage",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "80",
+            "actualValue": "100.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_duplicated_lines_density",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "3",
+            "actualValue": "0.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_hotspots_reviewed",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "100",
+            "actualValue": "100.0"
+          }
+        ],
+        "checkedAt": "2026-12-17T03:07:53.942Z"
+      },
+      "tirion": {
+        "exitCode": 0,
+        "logPath": "/home/tito/tirion/runs/live-demo-2/tirion/AaKB4qdatuvjk8BbzUJI.log"
+      },
+      "finishedAt": "2026-12-17T03:09:16.486Z"
+    },
+    {
+      "key": "AaKB4qdatuvjk8BbzUJJ",
+      "rule": "javascript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "file": "src/config.js",
+      "line": 64,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "rank": 2,
+      "gate": {
+        "passed": true,
+        "mode": "live",
+        "status": "OK",
+        "reason": "SonarQube quality gate passed after a fresh analysis.",
+        "analysisKey": "9ec04408-b50e-4a01-a46e-657d03d4d376",
+        "conditions": [
+          {
+            "status": "OK",
+            "metricKey": "new_reliability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_maintainability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_coverage",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "80",
+            "actualValue": "100.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_duplicated_lines_density",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "3",
+            "actualValue": "0.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_hotspots_reviewed",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "100",
+            "actualValue": "100.0"
+          }
+        ],
+        "checkedAt": "2026-12-17T03:10:01.711Z"
+      },
+      "tirion": {
+        "exitCode": 0,
+        "logPath": "/home/tito/tirion/runs/live-demo-2/tirion/AaKB4qdatuvjk8BbzUJJ.log"
+      },
+      "finishedAt": "2026-12-17T03:11:50.738Z"
+    },
+    {
+      "key": "AaKB4qdXtuvjk8BbzUJH",
+      "rule": "javascript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "file": "src/gate.js",
+      "line": 13,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "rank": 3,
+      "gate": {
+        "passed": true,
+        "mode": "live",
+        "status": "OK",
+        "reason": "SonarQube quality gate passed after a fresh analysis.",
+        "analysisKey": "6a4492e7-1f76-489a-be0b-ff10f46e4af4",
+        "conditions": [
+          {
+            "status": "OK",
+            "metricKey": "new_reliability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_maintainability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_coverage",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "80",
+            "actualValue": "84.2"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_duplicated_lines_density",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "3",
+            "actualValue": "0.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_hotspots_reviewed",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "100",
+            "actualValue": "100.0"
+          }
+        ],
+        "checkedAt": "2026-12-17T03:12:44.640Z"
+      },
+      "tirion": {
+        "exitCode": 0,
+        "logPath": "/home/tito/tirion/runs/live-demo-2/tirion/AaKB4qdXtuvjk8BbzUJH.log"
+      },
+      "finishedAt": "2026-12-17T03:14:18.660Z"
+    }
+  ],
+  "rejected": [
+    {
+      "key": "AaKB4qb9tuvjk8BbzUJG",
+      "rule": "javascript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "file": "src/sonar.js",
+      "line": 71,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "rank": 4,
+      "reason": "SonarQube analysis command failed (exited with code 1).",
+      "reverted": true,
+      "restoreError": null,
+      "gate": {
+        "passed": false,
+        "mode": "live",
+        "status": "ANALYSIS_FAILED",
+        "reason": "SonarQube analysis command failed (exited with code 1).",
+        "analysis": {
+          "exitCode": 1,
+          "timedOut": false
+        },
+        "checkedAt": "2026-12-17T03:15:06.608Z"
+      },
+      "tirion": {
+        "exitCode": 0,
+        "timedOut": false,
+        "logPath": "/home/tito/tirion/runs/live-demo-2/tirion/AaKB4qb9tuvjk8BbzUJG.log"
+      },
+      "finishedAt": "2026-12-17T03:16:49.650Z"
+    }
+  ],
+  "humanAttention": [],
+  "issues": [
+    {
+      "key": "AaKB4qdatuvjk8BbzUJI",
+      "rule": "javascript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_rondamalam:src/config.js",
+      "file": "src/config.js",
+      "line": 31,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "status": "OPEN",
+      "rank": 1,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKB4qdatuvjk8BbzUJJ",
+      "rule": "javascript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_rondamalam:src/config.js",
+      "file": "src/config.js",
+      "line": 64,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "status": "OPEN",
+      "rank": 2,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKB4qdXtuvjk8BbzUJH",
+      "rule": "javascript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_rondamalam:src/gate.js",
+      "file": "src/gate.js",
+      "line": 13,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "status": "OPEN",
+      "rank": 3,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKB4qb9tuvjk8BbzUJG",
+      "rule": "javascript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_rondamalam:src/sonar.js",
+      "file": "src/sonar.js",
+      "line": 71,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "status": "OPEN",
+      "rank": 4,
+      "safe": true,
+      "unsafeReason": null
+    }
+  ]
+}

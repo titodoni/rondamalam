@@ -11,6 +11,7 @@ import {
   SAMPLE_MODE_NOTICE,
   triageIssues
 } from "../src/sonar.js";
+import { sonarUrl } from "../src/sonar-url.js";
 import { createTempWorkspace } from "./helpers.js";
 
 test("normalizeIssue derives file paths and line numbers from SonarQube payloads", () => {
@@ -174,4 +175,14 @@ test("buildTriageResult includes fetched timestamp and ranked safe issues", asyn
   assert.equal(result.safeIssues.length, 1);
   assert.equal(result.safeIssues[0].key, "SAMPLE-SAFE-1");
   assert.equal(result.humanAttention.length, 2);
+});
+
+test("sonarUrl trims trailing slashes and omits empty query values", () => {
+  const url = sonarUrl({ sonarHostUrl: "https://sonar.example///" }, "/api/issues/search", {
+    project: "p",
+    empty: "",
+    missing: undefined,
+    nullish: null
+  });
+  assert.equal(url.toString(), "https://sonar.example/api/issues/search?project=p");
 });

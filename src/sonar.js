@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
 import { nowIso } from "./logging.js";
+import { sonarUrl } from "./sonar-url.js";
 
 export const SAMPLE_MODE_NOTICE =
   "Sample mode: no SonarQube token configured; issues came from the bundled sample list, not live SonarQube.";
@@ -65,16 +66,6 @@ export function loadSampleIssues() {
     throw new Error("Bundled sample issue list must be a JSON array");
   }
   return parsed;
-}
-
-function sonarUrl(config, path, params = {}) {
-  const url = new URL(`${config.sonarHostUrl.replace(/\/+$/, "")}${path}`);
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null && value !== "") {
-      url.searchParams.set(key, String(value));
-    }
-  }
-  return url;
 }
 
 export async function fetchSonarIssues({
