@@ -36,6 +36,17 @@ export function readSonarProjectKey(workspaceRoot) {
   return undefined;
 }
 
+function nonNegativeInteger(value, fallback, name) {
+  if (value === undefined || value === null || value === "") {
+    return fallback;
+  }
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    throw new Error(`${name} must be a non-negative integer, got ${value}`);
+  }
+  return parsed;
+}
+
 function positiveInteger(value, fallback, name) {
   if (value === undefined || value === null || value === "") {
     return fallback;
@@ -77,6 +88,8 @@ export function resolveConfig(overrides = {}) {
     overrides.tirionPermissionMode ?? env.TIRION_PERMISSION_MODE ?? DEFAULT_TIRION_PERMISSION_MODE;
   const tirionAccess = overrides.tirionAccess ?? env.TIRION_ACCESS ?? DEFAULT_TIRION_ACCESS;
   const localCheckCommand = overrides.localCheckCommand ?? env.LOCAL_CHECK_COMMAND ?? "npm run check";
+  const morningWebhookUrl = String(overrides.morningWebhookUrl ?? env.MORNING_WEBHOOK_URL ?? "").trim();
+  const liveModel = String(overrides.liveModel ?? env.OMEGA_LIVE_MODEL ?? "").trim();
 
   return {
     workspaceRoot,
@@ -84,6 +97,9 @@ export function resolveConfig(overrides = {}) {
     stateDir,
     scheduleFile,
     scheduleHourUtc,
+    modelEnv: env,
+    liveModel,
+    morningWebhookUrl,
     sonarToken: String(sonarToken),
     sonarHostUrl,
     sonarProjectKey: String(sonarProjectKey),
@@ -117,6 +133,11 @@ export function resolveConfig(overrides = {}) {
       overrides.localCheckTimeoutMs ?? env.LOCAL_CHECK_TIMEOUT_MS,
       DEFAULT_LOCAL_CHECK_TIMEOUT_MS,
       "LOCAL_CHECK_TIMEOUT_MS"
+    ),
+    maxIssuesPerShift: nonNegativeInteger(
+      overrides.maxIssuesPerShift ?? env.MAX_ISSUES_PER_SHIFT,
+      0,
+      "MAX_ISSUES_PER_SHIFT"
     )
   };
 }

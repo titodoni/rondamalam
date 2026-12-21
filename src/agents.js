@@ -1,37 +1,18 @@
 import { liveOrScripted, toolOutputs } from "@future-agi/omega-core/testing";
 import { agent } from "@future-agi/omega-sdk";
-import { buildMorningReport } from "./fixer.js";
+import { buildMorningReport } from "./report.js";
 
 export const TRIAGE_INSTRUCTIONS =
-  "You are the Triage agent for a nightly SonarQube issue-fixing shift. Call triage_sonar_issues to fetch open SonarQube issues (or the bundled sample list when no token is configured), rank them by severity, and classify safe issues versus issues needing human attention. End with TRIAGE_READY.";
+  "You are the Triage agent for a nightly SonarQube issue-fixing shift. Call triage_sonar_issues once to fetch open SonarQube issues (or the bundled sample list when no token is configured), rank them by severity, and classify safe issues versus issues needing human attention. Return a concise triage summary ending with TRIAGE_READY.";
 
 export const FIXER_INSTRUCTIONS =
-  "You are the Fixer agent for a nightly SonarQube issue-fixing shift. Call recall_audit_notes with tags [\"triage\"] to load the Triage agent's saved result, then call run_fixer to hand each safe issue to Tirion, check local checks and the SonarQube quality gate, keep only passing changes, and revert failures. Return the complete Markdown morning report.";
+  "You are the Fixer agent for a nightly SonarQube issue-fixing shift. First call recall_audit_notes with query \"triage ranked sonarqube issues\" and tags [\"triage\", \"issue-outcome\"] to inspect shared Omega memory, then call run_fixer once to hand safe issues to Tirion, enforce local checks and the SonarQube quality gate, keep only passing fixes, and revert failures. Return a concise fix summary ending with FIXER_READY.";
+
+export const REPORTER_INSTRUCTIONS =
+  "You are the Morning Handover Reporter agent for a nightly SonarQube issue-fixing shift. First call recall_audit_notes with query \"recent morning shift outcomes\" and tags [\"report\", \"issue-outcome\"], then call render_morning_handover once to publish the Markdown report, HTML morning dashboard, and webhook digest. Return the complete Markdown morning report from render_morning_handover.";
 
 const SCRIPTED_MODEL_ID = "scripted-nightly-sonar-fixer";
-const DEFAULT_MAX_CALLS = 12;
-
-function partToText(part) {
-  if (typeof part === "string") {
-    return part;
-  }
-  return typeof part?.text === "string" ? part.text : "";
-}
-
-function contentToText(content) {
-  if (typeof content === "string") {
-    return content;
-  }
-  if (Array.isArray(content)) {
-    return content.map(partToText).join("");
-  }
-  return "";
-}
-
-function lastUserText(request) {
-  const userMessages = request.messages.filter((message) => message.role === "user");
-  return contentToText(userMessages.at(-1)?.content);
-}
+const DEFAULT_MAX_CALLS = 18;
 
 function toolOutputByName(request, name) {
   return toolOutputs(request)
@@ -52,11 +33,6 @@ function asObject(value) {
     }
   }
   return {};
-}
-
-function extractInputField(text, label) {
-  const match = new RegExp(`^${label}:\\s*(.+)$`, "m").exec(text);
-  return match?.[1]?.trim() ?? "unknown";
 }
 
 function triageTurn(request) {
@@ -99,7 +75,7 @@ function fixerTurn(request) {
         {
           id: "fixer-recall-1",
           name: "recall_audit_notes",
-          arguments: { query: "triage ranked sonarqube issues", tags: ["triage"] }
+          arguments: { query: "triage ranked sonarqube issues", tags: ["triage", "issue-outcome"] }
         }
       ]
     };
@@ -113,21 +89,56 @@ function fixerTurn(request) {
     };
   }
 
-  const userText = lastUserText(request);
-  const runId = extractInputField(userText, "Run id");
-  const workspaceRoot = extractInputField(userText, "Workspace root");
   const result = asObject(fixed);
+  const fixedCount = Array.isArray(result.fixed) ? result.fixed.length : 0;
+  const rejectedCount = Array.isArray(result.rejected) ? result.rejected.length : 0;
+  const skippedCount = Array.isArray(result.memorySkipped) ? result.memorySkipped.length : 0;
+  const humanCount = Array.isArray(result.humanAttention) ? result.humanAttention.length : 0;
   return {
-    content: buildMorningReport(result, {
-      runId: result.runId ?? runId,
-      workspaceRoot
-    })
+    content: [
+      "FIXER_READY",
+      `Fixed: ${fixedCount}`,
+      `Rejected: ${rejectedCount}`,
+      `Skipped via memory: ${skippedCount}`,
+      `Needs human attention: ${humanCount}`
+    ].join("\n")
   };
+}
+
+function reporterTurn(request) {
+  const recalled = toolOutputByName(request, "recall_audit_notes");
+  if (recalled === undefined) {
+    return {
+      content: "",
+      toolCalls: [
+        {
+          id: "reporter-recall-1",
+          name: "recall_audit_notes",
+          arguments: { query: "recent morning shift outcomes", tags: ["report", "issue-outcome"] }
+        }
+      ]
+    };
+  }
+
+  const handover = toolOutputByName(request, "render_morning_handover");
+  if (handover === undefined) {
+    return {
+      content: "",
+      toolCalls: [{ id: "reporter-render-1", name: "render_morning_handover", arguments: {} }]
+    };
+  }
+
+  const parsed = asObject(handover);
+  if (typeof parsed.report === "string" && parsed.report.trim()) {
+    return { content: parsed.report };
+  }
+  return { content: buildMorningReport(parsed) };
 }
 
 const ROLE_TURNS = {
   triage: triageTurn,
-  fixer: fixerTurn
+  fixer: fixerTurn,
+  reporter: reporterTurn
 };
 
 function scriptedTurn(request) {
@@ -160,11 +171,19 @@ export function createAgents(model, tools) {
 
   const fixer = agent({
     id: "fixer",
-    name: "SonarQube issue fixer agent",
+    name: "Tirion fix and gate verification agent",
     instructions: FIXER_INSTRUCTIONS,
     model: model.id,
     tools: [tools.recallAuditNotes, tools.runFixer]
   });
 
-  return { triage, fixer };
+  const reporter = agent({
+    id: "reporter",
+    name: "Morning handover and dashboard agent",
+    instructions: REPORTER_INSTRUCTIONS,
+    model: model.id,
+    tools: [tools.recallAuditNotes, tools.renderMorningHandover]
+  });
+
+  return { triage, fixer, reporter };
 }

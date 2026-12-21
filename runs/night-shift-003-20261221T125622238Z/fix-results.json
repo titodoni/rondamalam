@@ -1,0 +1,15 @@
+{
+  "runId": "night-shift-003-20261221T125622238Z",
+  "mode": "live",
+  "source": "sonar",
+  "notice": null,
+  "projectKey": "titodoni_rondamalam",
+  "hostUrl": "https://sonarcloud.io",
+  "error": null,
+  "generatedAt": "2026-12-21T12:56:23.007Z",
+  "fixed": [],
+  "rejected": [],
+  "memorySkipped": [],
+  "humanAttention": [],
+  "issues": []
+}

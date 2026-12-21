@@ -30,6 +30,8 @@ jobs:
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
             echo "::warning::SONAR_TOKEN secret is not configured; skipping SonarQube scan."
+            echo "### ⚠️ SonarQube Scan Skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "Add \`SONAR_TOKEN\` to repository Actions secrets so CI enforces the SonarCloud quality gate on \`main\`." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: SonarQube Scan
         if: steps.sonar.outputs.present == 'true'

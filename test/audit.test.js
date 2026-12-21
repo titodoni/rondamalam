@@ -18,12 +18,16 @@ test("runAudit runs triage and fixer in sample mode and saves report, memory, an
   assert.equal(result.status, "succeeded");
   assert.equal(result.runId, "audit-test");
   assert.ok(existsSync(result.reportPath));
+  assert.ok(existsSync(result.newspaperPath));
   assert.ok(existsSync(join(workspace.runsDir, "latest-report.md")));
+  assert.ok(existsSync(join(workspace.runsDir, "latest-newspaper.html")));
+  assert.ok(existsSync(join(workspace.runsDir, "latest-digest.json")));
 
   const report = readFileSync(result.reportPath, "utf8");
   assert.match(report, /# Morning SonarQube Fix Report/);
   assert.match(report, /\*\*Sample mode:\*\* no SonarQube token configured/);
   assert.match(report, /Fixed: 1; rejected: 0; needs human attention: 2; ranked issues: 3/);
+  assert.match(report, /```diff/);
   assert.match(report, /SAMPLE-SAFE-1/);
   assert.match(report, /SAMPLE-SEC-1/);
   assert.doesNotMatch(report, /Sample mode: Sample mode:/);
@@ -36,6 +40,9 @@ test("runAudit runs triage and fixer in sample mode and saves report, memory, an
   }
   assert.ok(events.some((event) => event.kind === "workflow.step.finished" && event.nodeId === "triage"));
   assert.ok(events.some((event) => event.kind === "workflow.step.finished" && event.nodeId === "fixer"));
+  assert.ok(events.some((event) => event.kind === "workflow.step.finished" && event.nodeId === "reporter"));
+  assert.ok(events.some((event) => event.kind === "triage.handoff.loaded" && event.source === "omega-memory"));
+  assert.ok(events.some((event) => event.kind === "handover.rendered"));
   assert.ok(events.some((event) => event.kind === "workflow.checkpointed"));
   assert.ok(events.some((event) => event.kind === "triage.fetched" && event.mode === "sample"));
   assert.ok(events.some((event) => event.kind === "issue.classified" && event.issueKey === "SAMPLE-SAFE-1"));
@@ -44,7 +51,8 @@ test("runAudit runs triage and fixer in sample mode and saves report, memory, an
   const requestAgents = new Set(model.requests.map((request) => request.agent?.id));
   assert.ok(requestAgents.has("triage"));
   assert.ok(requestAgents.has("fixer"));
-  assert.ok(model.calls >= 5);
+  assert.ok(requestAgents.has("reporter"));
+  assert.ok(model.calls >= 7);
 
   assert.ok(existsSync(join(workspace.stateDir, "memory.json")));
   assert.ok(existsSync(auditPaths(config, "audit-test").checkpointFile));

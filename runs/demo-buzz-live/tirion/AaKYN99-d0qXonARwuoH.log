@@ -1,0 +1,24 @@
+command: tirion "--prompt" "Fix exactly one SonarQube issue in this repository.\n\nIssue key: AaKYN99-d0qXonARwuoH\nProject: titodoni_buzz\nRule: typescript:S9379\nSeverity: MAJOR\nType: CODE_SMELL\nFile: components/friends/BuddyPanels.tsx\nLine: 104\nMessage: Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.\n\nConstraints:\n- Make the smallest safe change that resolves this issue.\n- Do not modify unrelated files or behavior.\n- Do not commit, push, or create branches.\n- If the issue cannot be fixed safely, make no changes and explain why." "--cd" "/home/tito/tirion/.omega-state/targets/buzz" "--access" "workspace" "--prompt-permission-mode" "allow-and-record"
+exitCode: 0
+timedOut: false
+error: 
+--- stdout ---
+Fixed issue AaKYN99-d0qXonARwuoH (typescript:S9379) by removing the `autoFocus` attribute from the Ignore List panel's Close button at `components/friends/BuddyPanels.tsx:104`.
+
+The panel still handles Escape to close and the button remains a normal focusable control, so behavior outside focus-on-open is unchanged. Other `autoFocus` usages in unrelated files were left alone.
+
+Verification: `npx tsc --noEmit`, `npm run lint`, and `npx vitest run` (66 files, 445 tests) all pass.
+
+--- stderr ---
+tirion: session sess_3b17dc5986ea4094
+warning: Vortex unavailable: Vortex is not enabled for organization ‘titodoni’. Ask an administrator to enable it, or choose another organization · continuing without Vortex · check again with `tirion vortex status`
+tool: read_slice · components/friends/BuddyPanels.tsx
+tool: grep · autoFocus
+tool: grep · IgnoreListPanel
+tool: read_slice · components/BuddyList.tsx
+tool: grep · Ignore List|autoFocus|toHaveFocus
+tool: apply_patch · components/friends/BuddyPanels.tsx
+tool: shell · npx tsc --noEmit && npm run lint
+tool: shell · npx vitest run --reporter=dot 2>&1 | tail -20
+tirion: completed in 47s · 8 tool calls · 2 files · auto · 103,479 input and 1,088 output tokens · session sess_3b17dc5986ea4094
+

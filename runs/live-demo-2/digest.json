@@ -1,0 +1,16 @@
+{
+  "text": "The Night Shift Gazette (live-demo-2) — Project titodoni_rondamalam [live]\nFixed: 3 | Rejected & Reverted: 1 | Memory-Skipped: 0 | Human Review: 0\n• KEPT AaKB4qdatuvjk8BbzUJI (javascript:S8786 @ src/config.js:31) — Gate OK\n• KEPT AaKB4qdatuvjk8BbzUJJ (javascript:S8786 @ src/config.js:64) — Gate OK\n• KEPT AaKB4qdXtuvjk8BbzUJH (javascript:S8786 @ src/gate.js:13) — Gate OK\n• REVERTED AaKB4qb9tuvjk8BbzUJG (javascript:S8786) — SonarQube analysis command failed (exited with code 1).",
+  "content": "The Night Shift Gazette (live-demo-2) — Project titodoni_rondamalam [live]\nFixed: 3 | Rejected & Reverted: 1 | Memory-Skipped: 0 | Human Review: 0\n• KEPT AaKB4qdatuvjk8BbzUJI (javascript:S8786 @ src/config.js:31) — Gate OK\n• KEPT AaKB4qdatuvjk8BbzUJJ (javascript:S8786 @ src/config.js:64) — Gate OK\n• KEPT AaKB4qdXtuvjk8BbzUJH (javascript:S8786 @ src/gate.js:13) — Gate OK\n• REVERTED AaKB4qb9tuvjk8BbzUJG (javascript:S8786) — SonarQube analysis command failed (exited with code 1).",
+  "summary": {
+    "runId": "live-demo-2",
+    "projectKey": "titodoni_rondamalam",
+    "mode": "live",
+    "modelId": null,
+    "generatedAt": "2026-12-17T03:16:49.652Z",
+    "fixed": 3,
+    "rejected": 1,
+    "memorySkipped": 0,
+    "humanAttention": 0,
+    "rankedIssues": 4
+  }
+}

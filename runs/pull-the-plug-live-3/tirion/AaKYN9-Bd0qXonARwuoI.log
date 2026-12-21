@@ -1,0 +1,30 @@
+command: tirion "--prompt" "Fix exactly one SonarQube issue in this repository.\n\nIssue key: AaKYN9-Bd0qXonARwuoI\nProject: titodoni_buzz\nRule: typescript:S6845\nSeverity: MAJOR\nType: CODE_SMELL\nFile: components/friends/FriendListItem.tsx\nLine: 47\nMessage: `tabIndex` should only be declared on interactive elements.\n\nConstraints:\n- Make the smallest safe change that resolves this issue.\n- Do not modify unrelated files or behavior.\n- Do not commit, push, or create branches.\n- If the issue cannot be fixed safely, make no changes and explain why." "--cd" "/home/tito/tirion/.omega-state/targets/buzz" "--access" "workspace" "--prompt-permission-mode" "allow-and-record"
+exitCode: 0
+timedOut: false
+error: 
+--- stdout ---
+Fixed issue AaKYN9-Bd0qXonARwuoI (typescript:S6845) in `components/friends/FriendListItem.tsx`.
+
+**Change** (1 line): added `role="button"` to the friend row `<li>` that carries `tabIndex={0}`. The row is already keyboard-interactive (Enter opens the chat, ContextMenu/Shift+F10 opens the friend menu), so declaring the interactive role makes the `tabIndex` valid without altering layout, markup structure, or behavior.
+
+**Verification**: `npx tsc --noEmit` and `npx eslint components/friends/FriendListItem.tsx` both exit 0. No other files touched; nothing committed.
+
+--- stderr ---
+tirion: session sess_5bb7fba68158d041
+warning: Vortex unavailable: Vortex is not enabled for organization ‘titodoni’. Ask an administrator to enable it, or choose another organization · continuing without Vortex · check again with `tirion vortex status`
+tool: read_slice · components/friends/FriendListItem.tsx
+tool: grep · FriendListItem|Press Enter to chat
+tool: glob · **/*FriendList*
+tool: grep · Press Enter to chat|ym-row
+tool: grep · tabIndex=\{0\}
+tool: grep · role|getByRole|listitem
+tool: read_slice · components/friends/FriendList.tsx
+tool: grep · role="button"
+tool: read_slice · eslint.config.mjs
+tool: grep · tabIndex
+tool: grep · ym-row|ym-button
+tool: apply_patch · components/friends/FriendListItem.tsx
+tool: shell · npx tsc --noEmit -p tsconfig.json 2>&1 | tail -20 && npx eslint components/friends/FriendListItem.tsx
+tool: diff_context
+tirion: completed in 29s · 14 tool calls · 3 files · auto · 171,210 input and 3,838 output tokens · session sess_5bb7fba68158d041
+

@@ -3,5 +3,8 @@ node_modules/
 .omega-state/
 coverage/
 .scannerwork/
-*.log
+/*.log
+runs/soak-process.log
+runs/cron.log
+*.pdf
 my-night-shift/

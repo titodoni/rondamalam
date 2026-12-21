@@ -2,12 +2,13 @@
 
 > **Live mode:** Issues fetched from SonarQube (https://sonarcloud.io, project titodoni_rondamalam).
 
-- **Run:** night-shift-002-20261217T033142315Z
+- **Run:** night-shift-004-20261221T130623134Z
 - **Workspace:** /home/tito/tirion
 - **Project:** titodoni_rondamalam
 - **Issue source:** sonar
 - **Mode:** live
-- **Generated at:** 2026-12-17T03:31:43.541Z
+- **Omega model:** scripted-nightly-sonar-fixer
+- **Generated at:** 2026-12-21T13:06:23.707Z
 
 ## Summary
 

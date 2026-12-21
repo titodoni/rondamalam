@@ -57,4 +57,7 @@ test("a crashed run resumes from the triage checkpoint without rerunning triage"
   const report = readFileSync(result.reportPath, "utf8");
   assert.match(report, /# Morning SonarQube Fix Report/);
   assert.match(report, /Sample mode/);
+  assert.match(report, /\*\*Crash recovery:\*\* Resumed 1 time\(s\)/);
+  const newspaper = readFileSync(result.newspaperPath, "utf8");
+  assert.match(newspaper, /PRESS INTERRUPTION &amp; RESUME/);
 });

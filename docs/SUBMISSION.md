@@ -26,9 +26,9 @@ cp .env.example .env
 nohup npm run soak -- --duration-minutes 360 --interval-minutes 10 --run-prefix night-shift > runs/soak-process.log 2>&1 &
 ```
 
-After 6 hours, commit `runs/soak.jsonl` and at least the `events.jsonl`/`morning-report.md` for the overnight runs. The log timestamps must span at least 6 hours.
+After 6 hours, commit `runs/soak.jsonl`, `runs/soak-summary.md`, `runs/latest-newspaper.html`, and the `events.jsonl` / `morning-report.md` / `newspaper.html` / `tirion/*.log` / `sonar-analysis/*.log` artifacts for the overnight runs. The log timestamps must span at least 6 hours.
 
-> **Status:** live Triage/Fixer verification is complete; the 6-hour unattended soak still needs to run before submission so the timestamps span at least 6 hours.
+> **Status (2026-12-21 13:03 UTC / 20:03 WIB):** live Triage/Fixer verification is complete. The 6-hour unattended soak is **running** (PID 17349 tree; started **19:36 WIB / 12:36 UTC**, ends **01:36 WIB / 18:36 UTC**). A duplicate soak process was killed at 12:46 UTC so only one writer remains. Morning tasks after wake-up: re-shoot the soak wrap-up shot, commit `runs/soak.jsonl`, `runs/soak-summary.md`, the overnight `runs/night-shift-*` runs, and `runs/latest-*`; confirm the log spans at least 6 hours.
 
 ## Pull-the-plug proof
 
@@ -36,7 +36,14 @@ See `docs/DEMO_SCRIPT.md`; automated proof is `test/resume.test.js` (`npm test`)
 
 ## Demo video (<= 3 minutes)
 
-Follow `docs/DEMO_SCRIPT.md`. Upload the video (YouTube/Loom unlisted or public) and keep the link ready for the submission form.
+Follow `docs/DEMO_SCRIPT.md`. Recording status (updated 2026-12-21 13:03 UTC):
+
+- Shots 1–3: README + `package.json` deps, `npm run check`, SonarCloud gate Passed — recorded.
+- Shot 4: live agents at work on `titodoni_buzz` (`runs/demo-buzz-live/`, 8 issues ranked, fixed `BuddyPanels.tsx:104`, gate OK 141s) — recorded.
+- Shot 5: Tirion log + `git diff` proof — recorded.
+- Shot 6: pull-the-plug `runs/pull-the-plug-live-3/` (killed after Triage checkpoint, `npm run resume` finished Fixer + Reporter, `triage` started once, fixed `FriendListItem.tsx:47`, gate OK 124s) — recorded.
+- Shot 7: soak wrap-up — **pending**, re-shoot in the morning after soak ends at 01:36 WIB / 18:36 UTC.
+- Edit: speed up Sonar gate waits (~140s each), splice shots in order, keep total <= 3:00, upload to YouTube/Loom unlisted or public, keep link for submission form.
 
 ## Submit
 

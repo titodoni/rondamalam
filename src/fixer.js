@@ -1,10 +1,18 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { runExecutable, runShellCommand } from "./command.js";
 import { checkQualityGate } from "./gate.js";
 import { atomicWriteJson, atomicWriteText, nowIso, readJsonFile } from "./logging.js";
-import { SAMPLE_MODE_NOTICE } from "./sonar.js";
-import { createSnapshot, restoreSnapshot, safeIssueKey } from "./snapshot.js";
+import { buildMorningReport } from "./report.js";
+import {
+  buildUnifiedDiffSnippet,
+  createSnapshot,
+  hashFileIfExists,
+  restoreSnapshot,
+  safeIssueKey
+} from "./snapshot.js";
+
+export { buildMorningReport };
 
 export function progressPath(config, runId) {
   return join(config.stateDir, "progress", `${runId}.json`);
@@ -117,11 +125,74 @@ function logSafely(logEvent, record) {
   }
 }
 
+function captureFixDiff(backupDir, workspaceRoot, relativeFile) {
+  if (!relativeFile) {
+    return null;
+  }
+  const beforePath = join(backupDir, "files", relativeFile);
+  const afterPath = join(workspaceRoot, relativeFile);
+  if (!existsSync(beforePath) || !existsSync(afterPath)) {
+    return null;
+  }
+  try {
+    const beforeText = readFileSync(beforePath, "utf8");
+    const afterText = readFileSync(afterPath, "utf8");
+    return buildUnifiedDiffSnippet({ beforeText, afterText, filePath: relativeFile });
+  } catch {
+    return null;
+  }
+}
+
+function recoverInterruptedIssue({ issue, existing, workspaceRoot, snapshotRestorer, progress, config, runId, rejected, logEvent }) {
+  const snapshotDir = existing?.snapshotDir;
+  if (!snapshotDir || !existsSync(join(snapshotDir, "manifest.json"))) {
+    return true;
+  }
+  try {
+    snapshotRestorer({ workspaceRoot, backupDir: snapshotDir });
+    logSafely(logEvent, { kind: "issue.recovered", issueKey: issue.key, snapshotDir });
+    return true;
+  } catch (error) {
+    const reason = `Could not restore interrupted snapshot: ${error instanceof Error ? error.message : String(error)}`;
+    const outcome = {
+      ...issueSummary(issue),
+      reason,
+      reverted: false,
+      gate: null,
+      finishedAt: nowIso()
+    };
+    progress.issues[issue.key] = {
+      ...existing,
+      status: "rejected",
+      reason,
+      reverted: false,
+      outcome,
+      finishedAt: outcome.finishedAt
+    };
+    saveProgress(config, runId, progress);
+    rejected.push(outcome);
+    logSafely(logEvent, { kind: "issue.reverted", issueKey: issue.key, reason, reverted: false });
+    return false;
+  }
+}
+
+function formatFailureReason(label, result, timeoutMs) {
+  if (result.timedOut) {
+    return `${label} timed out after ${timeoutMs}ms.`;
+  }
+  if (result.error) {
+    return `${label} failed: ${result.error}`;
+  }
+  return `${label} exited with code ${result.exitCode ?? "unknown"}.`;
+}
+
 export async function runFixLoop({
   config,
   workspaceRoot,
   runId,
   triage,
+  memory = null,
+  skipPriorRejections = true,
   logEvent,
   tirionRunner = defaultTirionRunner,
   localCheckRunner = runShellCommand,
@@ -132,6 +203,7 @@ export async function runFixLoop({
   const progress = loadProgress(config, runId);
   const fixed = [];
   const rejected = [];
+  const memorySkipped = [];
   const humanAttention = [...(triage.humanAttention ?? [])];
 
   if (triage.error) {
@@ -148,11 +220,16 @@ export async function runFixLoop({
   }
 
   const safeIssues = (triage.safeIssues ?? triage.issues ?? []).filter((issue) => issue.safe !== false);
+  const maxAttempts = Number.isInteger(config.maxIssuesPerShift) && config.maxIssuesPerShift > 0
+    ? config.maxIssuesPerShift
+    : Infinity;
+  let attemptsThisShift = 0;
   logSafely(logEvent, {
     kind: "fix.loop.started",
     mode: triage.mode ?? null,
     source: triage.source ?? null,
-    safeIssueCount: safeIssues.length
+    safeIssueCount: safeIssues.length,
+    maxIssuesPerShift: maxAttempts === Infinity ? null : maxAttempts
   });
 
   for (const issue of safeIssues) {
@@ -168,38 +245,78 @@ export async function runFixLoop({
       logSafely(logEvent, { kind: "issue.skipped", issueKey: issue.key, previousStatus: "rejected" });
       continue;
     }
+    if (existing?.status === "memory_skipped") {
+      memorySkipped.push(completedOutcome(issue, existing));
+      logSafely(logEvent, { kind: "issue.skipped", issueKey: issue.key, previousStatus: "memory_skipped" });
+      continue;
+    }
 
     if (existing?.status === "in_progress") {
-      const snapshotDir = existing.snapshotDir;
-      if (snapshotDir && existsSync(join(snapshotDir, "manifest.json"))) {
-        try {
-          snapshotRestorer({ workspaceRoot, backupDir: snapshotDir });
-          logSafely(logEvent, { kind: "issue.recovered", issueKey: issue.key, snapshotDir });
-        } catch (error) {
-          const reason = `Could not restore interrupted snapshot: ${error instanceof Error ? error.message : String(error)}`;
-          const outcome = {
-            ...issueSummary(issue),
-            reason,
-            reverted: false,
-            gate: null,
-            finishedAt: nowIso()
-          };
-          progress.issues[issue.key] = {
-            ...existing,
-            status: "rejected",
-            reason,
-            reverted: false,
-            outcome,
-            finishedAt: outcome.finishedAt
-          };
-          saveProgress(config, runId, progress);
-          rejected.push(outcome);
-          logSafely(logEvent, { kind: "issue.reverted", issueKey: issue.key, reason, reverted: false });
-          continue;
-        }
+      const ok = recoverInterruptedIssue({
+        issue,
+        existing,
+        workspaceRoot,
+        snapshotRestorer,
+        progress,
+        config,
+        runId,
+        rejected,
+        logEvent
+      });
+      if (!ok) {
+        continue;
       }
     }
 
+    const targetPath = issue.file ? join(workspaceRoot, issue.file) : null;
+    const preFixSha256 = hashFileIfExists(targetPath);
+
+    if (memory && skipPriorRejections && preFixSha256) {
+      const prior = await memory.findPriorRejection({
+        issueKey: issue.key,
+        fileSha256: preFixSha256,
+        excludeRunId: runId
+      });
+      if (prior) {
+        const outcome = {
+          ...issueSummary(issue),
+          fileSha256: preFixSha256,
+          priorRunId: prior.runId,
+          reason: prior.reason,
+          finishedAt: nowIso()
+        };
+        progress.issues[issue.key] = {
+          ...issueSummary(issue),
+          status: "memory_skipped",
+          priorRunId: prior.runId,
+          fileSha256: preFixSha256,
+          reason: prior.reason,
+          outcome,
+          finishedAt: outcome.finishedAt
+        };
+        saveProgress(config, runId, progress);
+        memorySkipped.push(outcome);
+        logSafely(logEvent, {
+          kind: "issue.memory_skipped",
+          issueKey: issue.key,
+          priorRunId: prior.runId,
+          fileSha256: preFixSha256
+        });
+        continue;
+      }
+    }
+
+    if (attemptsThisShift >= maxAttempts) {
+      logSafely(logEvent, {
+        kind: "issue.deferred_budget",
+        issueKey: issue.key,
+        maxIssuesPerShift: maxAttempts
+      });
+      continue;
+    }
+    attemptsThisShift += 1;
+
+    const attemptStartMs = Date.now();
     const startedAt = nowIso();
     progress.issues[issue.key] = {
       ...issueSummary(issue),
@@ -284,7 +401,7 @@ export async function runFixLoop({
       error: tirionResult.error ?? null
     });
 
-    const reject = (reason, details = {}) => {
+    const reject = async (reason, details = {}) => {
       let reverted = true;
       let restoreError = null;
       try {
@@ -300,6 +417,7 @@ export async function runFixLoop({
         reverted,
         restoreError,
         gate: details.gate ?? null,
+        durationMs: Date.now() - attemptStartMs,
         tirion: {
           exitCode: tirionResult.exitCode ?? null,
           timedOut: Boolean(tirionResult.timedOut),
@@ -318,6 +436,16 @@ export async function runFixLoop({
       };
       saveProgress(config, runId, progress);
       rejected.push(outcome);
+      if (memory && preFixSha256) {
+        await memory.saveIssueOutcome({
+          runId,
+          issue,
+          status: "rejected",
+          fileSha256: preFixSha256,
+          reason: finalReason,
+          gateStatus: outcome.gate?.status ?? null
+        });
+      }
       logSafely(logEvent, {
         kind: "issue.reverted",
         issueKey: issue.key,
@@ -328,12 +456,7 @@ export async function runFixLoop({
     };
 
     if (!tirionResult.ok) {
-      const reason = tirionResult.timedOut
-        ? `Tirion timed out after ${config.tirionTimeoutMs}ms.`
-        : tirionResult.error
-          ? `Tirion failed: ${tirionResult.error}`
-          : `Tirion exited with code ${tirionResult.exitCode ?? "unknown"}.`;
-      reject(reason);
+      await reject(formatFailureReason("Tirion", tirionResult, config.tirionTimeoutMs));
       continue;
     }
 
@@ -376,7 +499,7 @@ export async function runFixLoop({
         : localResult.error
           ? `Local checks failed: ${localResult.error}`
           : `Local checks failed with exit code ${localResult.exitCode ?? "unknown"}.`;
-      reject(reason, { localCheck: localResult });
+      await reject(reason, { localCheck: localResult });
       continue;
     }
 
@@ -409,13 +532,16 @@ export async function runFixLoop({
     });
 
     if (!gate.passed) {
-      reject(gate.reason || `Quality gate ${gate.status ?? "failed"}.`, { gate });
+      await reject(gate.reason || `Quality gate ${gate.status ?? "failed"}.`, { gate });
       continue;
     }
 
+    const diff = captureFixDiff(snapshot.backupDir, workspaceRoot, issue.file);
     const outcome = {
       ...issueSummary(issue),
       gate,
+      diff,
+      durationMs: Date.now() - attemptStartMs,
       tirion: {
         exitCode: tirionResult.exitCode ?? 0,
         logPath: tirionResult.logPath ?? null
@@ -431,6 +557,15 @@ export async function runFixLoop({
     };
     saveProgress(config, runId, progress);
     fixed.push(outcome);
+    if (memory && preFixSha256) {
+      await memory.saveIssueOutcome({
+        runId,
+        issue,
+        status: "fixed",
+        fileSha256: preFixSha256,
+        gateStatus: gate.status ?? "OK"
+      });
+    }
     logSafely(logEvent, {
       kind: "issue.kept",
       issueKey: issue.key,
@@ -443,6 +578,7 @@ export async function runFixLoop({
     kind: "fix.loop.finished",
     fixed: fixed.length,
     rejected: rejected.length,
+    memorySkipped: memorySkipped.length,
     humanAttention: humanAttention.length
   });
 
@@ -457,121 +593,8 @@ export async function runFixLoop({
     generatedAt: nowIso(),
     fixed,
     rejected,
+    memorySkipped,
     humanAttention,
     issues: triage.issues ?? []
   };
-}
-
-function escapeCell(value) {
-  return String(value ?? "").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
-}
-
-function issueLocation(issue) {
-  if (!issue.file) {
-    return "no local location";
-  }
-  return issue.line ? `${issue.file}:${issue.line}` : issue.file;
-}
-
-function issueHeadline(issue) {
-  return `**${issue.key}** — [${issue.severity}/${issue.type}] \`${issue.rule}\` at \`${issueLocation(issue)}\` — ${issue.message}`;
-}
-
-export function buildMorningReport(result, meta = {}) {
-  const mode = result.mode ?? meta.mode ?? "unknown";
-  const source = result.source ?? meta.source ?? "unknown";
-  const notice = result.notice ?? meta.notice ?? null;
-  const projectKey = result.projectKey ?? meta.projectKey ?? "unknown";
-  const hostUrl = result.hostUrl ?? meta.hostUrl ?? "unknown";
-  const runId = result.runId ?? meta.runId ?? "unknown";
-  const workspaceRoot = meta.workspaceRoot ?? "unknown";
-  const generatedAt = result.generatedAt ?? meta.generatedAt ?? nowIso();
-  const fixed = result.fixed ?? [];
-  const rejected = result.rejected ?? [];
-  const humanAttention = result.humanAttention ?? [];
-  const issues = result.issues ?? [];
-
-  const lines = ["# Morning SonarQube Fix Report", ""];
-
-  if (mode === "sample") {
-    const sampleNotice = (notice ?? SAMPLE_MODE_NOTICE).replace(/^Sample mode:\s*/i, "");
-    lines.push(
-      `> **Sample mode:** ${sampleNotice} Quality gate checks used the sample-mode local gate proxy.`
-    );
-  } else if (result.error) {
-    lines.push(
-      `> **Live mode:** Issues were requested from SonarQube (${hostUrl}, project ${projectKey}), but triage failed: ${result.error}`
-    );
-  } else {
-    lines.push(`> **Live mode:** Issues fetched from SonarQube (${hostUrl}, project ${projectKey}).`);
-  }
-
-  lines.push(
-    "",
-    `- **Run:** ${runId}`,
-    `- **Workspace:** ${workspaceRoot}`,
-    `- **Project:** ${projectKey}`,
-    `- **Issue source:** ${source}`,
-    `- **Mode:** ${mode}`,
-    `- **Generated at:** ${generatedAt}`,
-    "",
-    "## Summary",
-    "",
-    `Fixed: ${fixed.length}; rejected: ${rejected.length}; needs human attention: ${humanAttention.length}; ranked issues: ${issues.length}.`,
-    "",
-    "## Issues Fixed",
-    ""
-  );
-
-  if (fixed.length === 0) {
-    lines.push("- None.");
-  } else {
-    for (const issue of fixed) {
-      const gate = issue.gate ?? {};
-      lines.push(
-        `- ${issueHeadline(issue)}`,
-        `  - Gate: **${gate.status ?? "unknown"}** (${gate.mode ?? "unknown"}): ${gate.reason ?? "no gate detail"}`
-      );
-    }
-  }
-
-  lines.push("", "## Issues Rejected and Why", "");
-  if (rejected.length === 0) {
-    lines.push("- None.");
-  } else {
-    for (const issue of rejected) {
-      lines.push(
-        `- ${issueHeadline(issue)}`,
-        `  - Reason: ${issue.reason ?? "unknown"}. Change reverted: ${issue.reverted ? "yes" : "no"}.`
-      );
-    }
-  }
-
-  lines.push("", "## Needs Human Attention", "");
-  if (humanAttention.length === 0) {
-    lines.push("- None.");
-  } else {
-    for (const issue of humanAttention) {
-      lines.push(`- ${issueHeadline(issue)} — ${issue.reason ?? issue.unsafeReason ?? "review required"}`);
-    }
-  }
-
-  lines.push("", "## Triage Ranking", "");
-  if (issues.length === 0) {
-    lines.push("- No issues were returned.");
-  } else {
-    lines.push(
-      "| Rank | Issue | Severity | Type | Safe? | Location | Rule | Message |",
-      "| --- | --- | --- | --- | --- | --- | --- | --- |"
-    );
-    for (const issue of issues) {
-      lines.push(
-        `| ${issue.rank ?? ""} | ${escapeCell(issue.key)} | ${escapeCell(issue.severity)} | ${escapeCell(issue.type)} | ${
-          issue.safe ? "yes" : "no"
-        } | ${escapeCell(issueLocation(issue))} | ${escapeCell(issue.rule)} | ${escapeCell(issue.message)} |`
-      );
-    }
-  }
-
-  return lines.join("\n");
 }

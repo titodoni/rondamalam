@@ -82,12 +82,16 @@ export function compactTimestamp(date) {
 }
 
 export function initSchedule({ config = resolveConfig(), now = new Date() } = {}) {
+  const resolvedNow = now instanceof Date ? now : new Date(now ?? Date.now());
+  if (Number.isNaN(resolvedNow.getTime())) {
+    throw new Error(`Invalid schedule time: ${String(now)}`);
+  }
   if (existsSync(config.scheduleFile)) {
     return { created: false, schedule: readSchedule(config.scheduleFile) };
   }
   const schedule = {
     ...defaultSchedule(config.scheduleHourUtc),
-    lastRunAt: latestScheduledAtOrBefore(now, config.scheduleHourUtc).toISOString()
+    lastRunAt: latestScheduledAtOrBefore(resolvedNow, config.scheduleHourUtc).toISOString()
   };
   atomicWriteJson(config.scheduleFile, schedule);
   return { created: true, schedule };

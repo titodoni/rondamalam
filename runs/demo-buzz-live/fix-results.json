@@ -1,0 +1,204 @@
+{
+  "runId": "demo-buzz-live",
+  "mode": "live",
+  "source": "sonar",
+  "notice": null,
+  "projectKey": "titodoni_buzz",
+  "hostUrl": "https://sonarcloud.io",
+  "error": null,
+  "generatedAt": "2026-12-21T12:54:19.456Z",
+  "fixed": [
+    {
+      "key": "AaKYN99-d0qXonARwuoH",
+      "rule": "typescript:S9379",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "file": "components/friends/BuddyPanels.tsx",
+      "line": 104,
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "rank": 1,
+      "gate": {
+        "passed": true,
+        "mode": "live",
+        "status": "OK",
+        "reason": "SonarQube quality gate passed after a fresh analysis.",
+        "analysisKey": "aefcb365-1015-44a9-9c0f-e57036c2323f",
+        "conditions": [
+          {
+            "status": "OK",
+            "metricKey": "new_reliability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_maintainability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_coverage",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "80",
+            "actualValue": "0.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_duplicated_lines_density",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "3",
+            "actualValue": "0.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_hotspots_reviewed",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "100",
+            "actualValue": "100.0"
+          }
+        ],
+        "checkedAt": "2026-12-21T12:53:03.048Z"
+      },
+      "diff": "--- a/components/friends/BuddyPanels.tsx\n+++ b/components/friends/BuddyPanels.tsx\n@@ -102,5 +102,5 @@\n         ))}\n       </ul>\n-      <button type=\"button\" className=\"ym-button mt-1\" autoFocus onClick={props.onClose}>\n+      <button type=\"button\" className=\"ym-button mt-1\" onClick={props.onClose}>\n         Close\n       </button>",
+      "durationMs": 141268,
+      "tirion": {
+        "exitCode": 0,
+        "logPath": "/home/tito/tirion/runs/demo-buzz-live/tirion/AaKYN99-d0qXonARwuoH.log"
+      },
+      "finishedAt": "2026-12-21T12:54:19.235Z"
+    }
+  ],
+  "rejected": [],
+  "memorySkipped": [],
+  "humanAttention": [],
+  "issues": [
+    {
+      "key": "AaKYN99-d0qXonARwuoH",
+      "rule": "typescript:S9379",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/friends/BuddyPanels.tsx",
+      "file": "components/friends/BuddyPanels.tsx",
+      "line": 104,
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "status": "OPEN",
+      "rank": 1,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN9-Bd0qXonARwuoI",
+      "rule": "typescript:S6845",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/friends/FriendListItem.tsx",
+      "file": "components/friends/FriendListItem.tsx",
+      "line": 47,
+      "message": "`tabIndex` should only be declared on interactive elements.",
+      "status": "OPEN",
+      "rank": 2,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN9-Qd0qXonARwuoK",
+      "rule": "typescript:S6848",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/TitleBar.tsx",
+      "file": "components/TitleBar.tsx",
+      "line": 49,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "status": "OPEN",
+      "rank": 3,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN9-Qd0qXonARwuoL",
+      "rule": "typescript:S6848",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/TitleBar.tsx",
+      "file": "components/TitleBar.tsx",
+      "line": 72,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "status": "OPEN",
+      "rank": 4,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN99Vd0qXonARwunx",
+      "rule": "typescript:S9383",
+      "severity": "MAJOR",
+      "type": "BUG",
+      "component": "titodoni_buzz:lib/friends/api.ts",
+      "file": "lib/friends/api.ts",
+      "line": 192,
+      "message": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+      "status": "OPEN",
+      "rank": 5,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN993d0qXonARwuoF",
+      "rule": "typescript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:lib/updates/updates.ts",
+      "file": "lib/updates/updates.ts",
+      "line": 54,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "status": "OPEN",
+      "rank": 6,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN99wd0qXonARwuoD",
+      "rule": "typescript:S7773",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:lib/nudge/cooldown.ts",
+      "file": "lib/nudge/cooldown.ts",
+      "line": 48,
+      "message": "Prefer `Number.NaN` over `NaN`.",
+      "status": "OPEN",
+      "rank": 7,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN99od0qXonARwuoC",
+      "rule": "typescript:S7773",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:lib/skin/contrast.ts",
+      "file": "lib/skin/contrast.ts",
+      "line": 6,
+      "message": "Prefer `Number.parseInt` over `parseInt`.",
+      "status": "OPEN",
+      "rank": 8,
+      "safe": true,
+      "unsafeReason": null
+    }
+  ]
+}

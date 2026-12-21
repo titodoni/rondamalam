@@ -1,0 +1,23 @@
+command: tirion "--prompt" "Fix exactly one SonarQube issue in this repository.\n\nIssue key: AaKYN9-Rd0qXonARwuoM\nProject: titodoni_buzz\nRule: typescript:S6848\nSeverity: MAJOR\nType: CODE_SMELL\nFile: components/Dialog.tsx\nLine: 58\nMessage: Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.\n\nConstraints:\n- Make the smallest safe change that resolves this issue.\n- Do not modify unrelated files or behavior.\n- Do not commit, push, or create branches.\n- If the issue cannot be fixed safely, make no changes and explain why." "--cd" "/home/tito/tirion/.omega-state/targets/buzz" "--access" "workspace" "--prompt-permission-mode" "allow-and-record"
+exitCode: 0
+timedOut: false
+error: 
+--- stdout ---
+Fixed the SonarQube issue (typescript:S6848) in `components/Dialog.tsx`.
+
+The backdrop `<div>` had an `onMouseDown` handler on a non-interactive element. I moved that outside-click handling into the existing document-level effect listener, gated on the click target being the overlay ref, so behavior is identical (Escape/Tab trapping and focus restoration unchanged) and no event handler is attached to the non-interactive element.
+
+Verified with `npx tsc --noEmit && npx eslint components/Dialog.tsx` (both clean); no tests cover `Dialog`.
+
+--- stderr ---
+tirion: session sess_eacaafbd250829f0
+warning: Vortex unavailable: Vortex is not enabled for organization ‘titodoni’. Ask an administrator to enable it, or choose another organization · continuing without Vortex · check again with `tirion vortex status`
+tool: read_slice · components/Dialog.tsx
+tool: grep · role="presentation"|onMouseDown|fixed inset-0
+tool: read_slice · components/TitleBar.tsx
+tool: shell · ls -la .scannerwork 2>/dev/null | head -20; grep -rn "S6848" --include="*.json" --include="*.md" . 2>/dev/null | head -10
+tool: apply_patch · components/Dialog.tsx
+tool: shell · npx tsc --noEmit && npx eslint components/Dialog.tsx
+tool: shell · grep -rln "Dialog" --include="*.test.*" --include="*.spec.*" . 2>/dev/null | grep -v node_modules | head
+tirion: completed in 26s · 7 tool calls · 2 files · auto · 103,922 input and 2,836 output tokens · session sess_eacaafbd250829f0
+

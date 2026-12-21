@@ -1,0 +1,13 @@
+{
+  "mode": "live",
+  "source": "sonar",
+  "tokenConfigured": true,
+  "notice": null,
+  "projectKey": "titodoni_rondamalam",
+  "hostUrl": "https://sonarcloud.io",
+  "issues": [],
+  "error": null,
+  "fetchedAt": "2026-12-21T12:36:19.932Z",
+  "safeIssues": [],
+  "humanAttention": []
+}

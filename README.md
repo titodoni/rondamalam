@@ -1,6 +1,6 @@
-# Omega Night Shift: SonarQube triage → Tirion fix → gate-verified keep/revert
+# Omega Night Shift: SonarQube triage → Tirion fix → gate-verified morning handover
 
-A crash-safe, two-agent Node.js project built with the future-agi Omega packages for the Night Shift hackathon. The chore is a **nightly SonarQube issue-fixing shift**: a Triage agent fetches and ranks open SonarQube issues, and a Fixer agent hands each safe issue to Tirion in headless mode, keeps the change only when local checks and the SonarQube quality gate pass, reverts and logs rejections, and writes a morning report.
+A crash-safe, three-agent Node.js project built with the future-agi Omega packages for the Night Shift hackathon. The chore is a **nightly SonarQube issue-fixing shift**: a **Triage agent** fetches and ranks open SonarQube issues, a **Fixer agent** recalls triage and cross-shift history from Omega memory, hands each safe issue to Tirion in headless mode, keeps changes only when local checks and the SonarQube quality gate pass (reverting failures), and a **Morning Handover Reporter agent** publishes a diff-aware Markdown report, a self-contained HTML dashboard, and a Slack/Discord webhook digest.
 
 Reference patterns:
 
@@ -13,7 +13,11 @@ Challenge GitHub repository: [`titodoni/rondamalam`](https://github.com/titodoni
 ## What it does
 
 - **Triage agent** calls `triage_sonar_issues` to fetch open issues for the configured project from the SonarQube API (`/api/issues/search`), ranks them by severity (BLOCKER → CRITICAL → MAJOR → MINOR → INFO, with file/line/key tie-breakers), and classifies each issue as safe to attempt or needing human attention. Unsafe issues include security vulnerabilities/hotspots, a rule denylist, unsupported types, missing or out-of-workspace files, and issues without a local line number.
-- **Fixer agent** recalls the saved triage result from `@future-agi/omega-memory`, then calls `run_fixer`. For each safe issue it snapshots the workspace, builds a constrained prompt (issue key, rule, severity, file/line, message, minimal-change/no-commit constraints), runs `tirion --prompt … --cd … --access … --prompt-permission-mode …`, runs local checks (`npm run check` by default), and checks the SonarQube quality gate. A passing change is kept; a failing change is reverted from the snapshot and logged as rejected with the reason.
+- **Fixer agent** loads the saved triage payload and cross-shift issue history from `@future-agi/omega-memory`, then calls `run_fixer`. Unchanged files (matched by SHA-256) that already failed in an earlier shift are skipped via Omega memory so overnight soak runs never waste Tirion runs repeating known-broken edits. For each actionable safe issue it snapshots the workspace, builds a constrained prompt (issue key, rule, severity, file/line, message, minimal-change/no-commit constraints), runs `tirion --prompt … --cd … --access … --prompt-permission-mode …`, runs local checks (`npm run check` by default), checks a fresh SonarQube quality gate, captures a unified diff snippet for kept fixes, or reverts failing changes from the snapshot and logs the failing gate metrics.
+- **Morning Handover Reporter agent** recalls shift history from `@future-agi/omega-memory` and calls `render_morning_handover` to publish:
+  - `runs/<runId>/newspaper.html` and `runs/latest-newspaper.html` (**The Night Shift Gazette** — a printable A4/Letter broadsheet Morning Newspaper with `@media print` ink-saving typography, dynamic front-page banner headline, typeset diff clippings, a "Corrections & Retractions" rollback column, and an Omega Memory morgue box),
+  - `runs/<runId>/morning-report.md` and `runs/latest-report.md` (with kept fix unified diffs, honest failure reasons + failing SonarQube gate metrics, cross-shift memory skips, human-attention items, and ranked triage table),
+  - `runs/<runId>/digest.json` and `runs/latest-digest.json` (plus automatic POST delivery when `MORNING_WEBHOOK_URL` is configured for Slack or Discord).
 - **Sample mode without credentials**: if `SONAR_TOKEN` is not configured, triage falls back to the bundled `src/sample-issues.json` list and the report says clearly that sample mode was used and that local checks acted as the quality gate proxy. If a token *is* configured but the SonarQube API fails, the run does **not** silently substitute sample data; the error is surfaced in the report under Needs Human Attention.
 - **Morning report**: written to `runs/<runId>/morning-report.md` (and `runs/latest-report.md`) with issues fixed, issues rejected and why, what needs human attention, and the full triage ranking.
 - **Crash-safe workflow**: Omega workflow checkpoints are written atomically to `.omega-state/checkpoints/<runId>.json`; a restarted process calls `resume` and continues from the first unfinished node instead of rerunning completed agents. A per-issue progress ledger in `.omega-state/progress/<runId>.json` also skips already fixed/rejected issues and restores interrupted snapshots.
@@ -56,6 +60,12 @@ npm run soak
 npm run soak -- --duration-minutes 360 --interval-minutes 10
 npm run soak -- --duration-minutes 360 --interval-minutes 10 --run-prefix night-shift
 
+# Export the printable A4 Morning Newspaper PDF or send directly to a physical CUPS printer
+npm run print
+npm run print -- --lp
+npm run print -- --printer Office_LaserJet
+npm run print -- --pdf runs/morning-edition.pdf
+
 # Create schedule.json if it is missing
 node src/index.js init --now 2026-09-23T15:00:00Z
 ```
@@ -76,8 +86,9 @@ Copy `.env.example` to `.env`; the CLI loads `.env` automatically when present.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `OMEGA_LIVE_MODEL` | unset | Optional live model spec; unset uses the keyless scripted model. |
-| `OPENAI_API_KEY` | unset | Credential for an OpenAI live model. |
+| `OMEGA_LIVE_MODEL` | unset | Optional live model spec (e.g. `openrouter`, `openai:gpt-4o-mini`, `google:gemini-2.5-flash`); unset uses the keyless scripted model. |
+| `OPENAI_API_KEY` | unset | Credential for an OpenAI live model (`OPENROUTER_API_KEY`, `GEMINI_API_KEY`, etc. also supported). |
+| `MORNING_WEBHOOK_URL` | unset | Optional Slack or Discord incoming webhook URL for Morning Handover digest delivery. |
 | `OMEGA_WORKSPACE_ROOT` | current directory | Repository/workspace the agents operate on. |
 | `OMEGA_RUNS_DIR` | `runs` | Timestamped logs, reports, Tirion logs, and analysis logs. |
 | `OMEGA_STATE_DIR` | `.omega-state` | Checkpoints, run state, progress ledger, snapshots, and Omega memory. |
@@ -102,21 +113,22 @@ Copy `.env.example` to `.env`; the CLI loads `.env` automatically when present.
 
 ```text
 src/
-  index.js        CLI: run, resume, tick, init, demo
-  audit.js        Omega workflow definition, checkpoints, resume, report finalization
-  agents.js       Triage and Fixer agent definitions plus scripted/live model
-  tools.js        triage_sonar_issues, recall_audit_notes, run_fixer
+  index.js        CLI: run, resume, tick, soak, init, print, demo
+  audit.js        3-agent Omega workflow definition, checkpoints, resume, handover finalization
+  agents.js       Triage, Fixer, and Morning Handover Reporter agents plus live/scripted model
+  tools.js        triage_sonar_issues, recall_audit_notes, run_fixer, render_morning_handover
   sonar.js        SonarQube API client, sample fallback, ranking, safety classification
-  fixer.js        Fix loop, snapshots, Tirion prompts, progress ledger, morning report
+  fixer.js        Fix loop, snapshots, Tirion prompts, diff capture, progress ledger
+  report.js       Printable broadsheet Morning Newspaper HTML, diff-aware Markdown report, webhook digest
+  printer.js      Direct A4 PDF rendering (headless Chrome) and physical CUPS printer spooling (lp)
   gate.js         Local-check proxy and live SonarQube analysis/quality-gate polling
-  snapshot.js     Workspace snapshot and restore for safe revert
+  snapshot.js     Workspace snapshot, SHA-256 fingerprinting, unified diff snippets, safe revert
   command.js      Bounded child-process runner for Tirion, checks, and scanner
-  memory.js       Shared Omega memory wrapper
+  memory.js       Shared Omega memory for triage handoff and cross-shift rejection skipping
   schedule.js     Nightly due check and idempotent tick
-  soak.js         6-hour unattended shift loop with soak.jsonl logging
-  workspace.js    Workspace facts used by the original scaffold checks/tests
+  soak.js         6-hour unattended shift loop with soak.jsonl and soak-summary.md logging
   logging.js      Atomic JSON writes and JSONL event appends
-  config.js       Path, SonarQube, Tirion, and environment resolution
+  config.js       Path, SonarQube, Tirion, webhook, and environment resolution
   sample-issues.json  Bundled issues used when no SONAR_TOKEN is configured
 test/             Node test runner tests (workflow, crash/resume, SonarQube, gate, fixer)
 test/fixtures/    Test-only crash helper
@@ -164,8 +176,8 @@ Set `SONAR_HOST_URL`, `SONAR_TOKEN`, and (for SonarCloud) `SONAR_ORGANIZATION` i
 
 ## Night Shift hackathon notes
 
-- Built with Tirion and runs the agent team on Omega.
+- Built primarily with **Tirion** (and invokes `tirion --prompt` headlessly as the runtime code-fixing worker) and runs the three-agent team on **Omega**. *(Other AI tools used per FAQ disclosure: Google Antigravity assisted with the printable B&W Morning Newspaper broadsheet layout, cross-shift memory refinements, and additional unit test coverage.)*
 - Challenge repository: public repo `titodoni/rondamalam` with an MIT `LICENSE`, README, and no committed secrets.
-- Run the agents unattended for at least 6 hours during the hackathon with `npm run soak` and commit the timestamped logs in `runs/` (for example `runs/soak.jsonl` and `runs/<runId>/events.jsonl`). Live verification logs are already in `runs/live-demo/` and `runs/live-demo-2/`.
+- Run the agents unattended for at least 6 hours during the hackathon with `npm run soak` and commit the timestamped logs in `runs/` (for example `runs/soak.jsonl` and `runs/<runId>/events.jsonl`). Live verification logs are already in `runs/live-demo/`, `runs/live-demo-2/`, `runs/demo-buzz-live/`, and `runs/pull-the-plug-live-3/`. The 6-hour soak started 2026-12-21 12:36 UTC (19:36 WIB) and ends 18:36 UTC (01:36 WIB).
 - Pull-the-plug test: stop the process mid-run (for example after the Triage checkpoint) and restart with `npm run resume` or `npm run tick`; finished steps are not repeated.
 - Demo video must be 3 minutes or less and show Tirion, the agents at work, the SonarQube quality gate, and the pull-the-plug test.

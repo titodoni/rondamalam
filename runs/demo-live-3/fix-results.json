@@ -1,0 +1,15 @@
+{
+  "runId": "demo-live-3",
+  "mode": "live",
+  "source": "sonar",
+  "notice": null,
+  "projectKey": "titodoni_rondamalam",
+  "hostUrl": "https://sonarcloud.io",
+  "error": null,
+  "generatedAt": "2026-12-21T12:42:43.311Z",
+  "fixed": [],
+  "rejected": [],
+  "memorySkipped": [],
+  "humanAttention": [],
+  "issues": []
+}

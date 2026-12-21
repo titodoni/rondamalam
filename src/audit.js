@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
   AgentWorkflowRunner,
@@ -13,6 +13,7 @@ import { createAgents, createAuditModel } from "./agents.js";
 import { resolveConfig, WORKSPACE_ID } from "./config.js";
 import { appendJsonLine, atomicWriteJson, atomicWriteText, ensureDir, nowIso, readJsonFile } from "./logging.js";
 import { createAuditMemory } from "./memory.js";
+import { buildMorningNewspaperHtml, buildMorningReport, buildWebhookDigest } from "./report.js";
 import { createAuditTools } from "./tools.js";
 
 const RUN_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
@@ -29,7 +30,7 @@ export function assertValidRunId(runId) {
 }
 
 export function createRunId(date = new Date()) {
-  const stamp = date.toISOString().replace(/[-:.]/g, "");
+  const stamp = date.toISOString().replaceAll(/[-:.]/g, "");
   return `run-${stamp}-${randomUUID().slice(0, 8)}`;
 }
 
@@ -41,6 +42,8 @@ export function auditPaths(config, runId) {
     eventsFile: join(runDir, "events.jsonl"),
     checkpointsLog: join(runDir, "checkpoints.jsonl"),
     reportFile: join(runDir, "morning-report.md"),
+    newspaperFile: join(runDir, "newspaper.html"),
+    digestFile: join(runDir, "digest.json"),
     triageFile: join(runDir, "triage.json"),
     fixResultsFile: join(runDir, "fix-results.json"),
     checkpointFile: join(config.stateDir, "checkpoints", `${runId}.json`),
@@ -107,9 +110,9 @@ export function createAuditWorkflow(model, tools) {
   const agents = createAgents(model, tools);
   const workflow = defineWorkflow({
     id: "nightly-sonarqube-fix",
-    name: "Nightly SonarQube triage and fix shift",
+    name: "Nightly SonarQube triage, Tirion fix, and morning handover shift",
     description:
-      "Triage agent fetches and ranks open SonarQube issues; Fixer agent hands safe issues to Tirion, verifies local checks and the quality gate, reverts rejected changes, and writes the morning report.",
+      "Triage agent fetches and ranks open SonarQube issues; Fixer agent hands safe issues to Tirion with cross-shift memory and quality-gate rollback; Reporter agent publishes the Markdown report, HTML dashboard, and webhook digest.",
     steps: [
       inputStep("input"),
       agentStep("triage", agents.triage, {
@@ -118,13 +121,17 @@ export function createAuditWorkflow(model, tools) {
       }),
       agentStep("fixer", agents.fixer, {
         input:
-          "Workspace root: {{input.workspaceRoot}}\nRun id: {{input.runId}}\nTriage summary:\n{{nodes.triage.content}}\nCall recall_audit_notes with tags [\"triage\"] to load the saved triage result, then call run_fixer, then return the complete Markdown morning report."
+          "Workspace root: {{input.workspaceRoot}}\nRun id: {{input.runId}}\nTriage summary:\n{{nodes.triage.content}}\nCall recall_audit_notes with tags [\"triage\", \"issue-outcome\"], then call run_fixer, then return a concise fix summary ending with FIXER_READY."
       }),
-      outputStep("final", { inputFrom: "nodes.fixer.content" })
+      agentStep("reporter", agents.reporter, {
+        input:
+          "Workspace root: {{input.workspaceRoot}}\nRun id: {{input.runId}}\nFixer summary:\n{{nodes.fixer.content}}\nCall recall_audit_notes with tags [\"report\", \"issue-outcome\"], then call render_morning_handover, then return the complete Markdown morning report."
+      }),
+      outputStep("final", { inputFrom: "nodes.reporter.content" })
     ]
   }).workflow;
 
-  return { workflow, agents: [agents.triage, agents.fixer] };
+  return { workflow, agents: [agents.triage, agents.fixer, agents.reporter] };
 }
 
 function buildEventRecord(event) {
@@ -146,11 +153,40 @@ function buildEventRecord(event) {
   return record;
 }
 
-function createAuditSession({ config, runId, workspaceRoot, memory, paths, extraOnEvent }) {
+function resolveFinalHandover({ output, paths, runId, workspaceRoot, modelId }) {
+  const rawOutput = extractText(output).trim();
+  const fixResults = readJsonFile(paths.fixResultsFile);
+  if (fixResults) {
+    const isFullReport = rawOutput.includes("# Morning SonarQube Fix Report");
+    const meta = {
+      runId,
+      workspaceRoot,
+      modelId,
+      agentNote: isFullReport ? "" : rawOutput
+    };
+    const report = isFullReport ? rawOutput : buildMorningReport(fixResults, meta);
+    const newspaper =
+      existsSync(paths.newspaperFile) && isFullReport
+        ? readFileSync(paths.newspaperFile, "utf8")
+        : buildMorningNewspaperHtml(fixResults, meta);
+    const digest = readJsonFile(paths.digestFile) ?? buildWebhookDigest(fixResults, meta);
+    return { report, newspaper, digest, fixResults };
+  }
+  if (!rawOutput) {
+    return null;
+  }
+  return { report: rawOutput, newspaper: null, digest: null, fixResults: null };
+}
+
+function createAuditSession({ config, runId, workspaceRoot, modelId, memory, paths, extraOnEvent }) {
   let finalized = false;
 
-  function logRecord(record) {
-    appendJsonLine(paths.eventsFile, { timestamp: nowIso(), runId, ...record });
+  function logRecord(record, { notify = true } = {}) {
+    const stamped = { timestamp: nowIso(), runId, ...record };
+    appendJsonLine(paths.eventsFile, stamped);
+    if (notify && extraOnEvent) {
+      extraOnEvent(stamped);
+    }
   }
 
   function updateState(patch) {
@@ -162,23 +198,47 @@ function createAuditSession({ config, runId, workspaceRoot, memory, paths, extra
     if (finalized) {
       return;
     }
-    const report = extractText(output);
-    if (!report.trim()) {
+    const resolved = resolveFinalHandover({ output, paths, runId, workspaceRoot, modelId });
+    if (!resolved) {
       return;
     }
-    const reportText = report.endsWith("\n") ? report : `${report}\n`;
+    const reportText = resolved.report.endsWith("\n") ? resolved.report : `${resolved.report}\n`;
     const latestReportPath = join(config.runsDir, "latest-report.md");
     atomicWriteText(paths.reportFile, reportText);
     atomicWriteText(latestReportPath, reportText);
+
+    if (resolved.newspaper) {
+      atomicWriteText(paths.newspaperFile, resolved.newspaper);
+      atomicWriteText(join(config.runsDir, "latest-newspaper.html"), resolved.newspaper);
+    }
+    if (resolved.digest) {
+      atomicWriteJson(paths.digestFile, resolved.digest);
+      atomicWriteJson(join(config.runsDir, "latest-digest.json"), resolved.digest);
+    }
+
     logRecord({
       kind: "report.written",
       reportPath: paths.reportFile,
-      latestReportPath
+      latestReportPath,
+      newspaperPath: existsSync(paths.newspaperFile) ? paths.newspaperFile : null,
+      digestPath: existsSync(paths.digestFile) ? paths.digestFile : null
     });
     const existing = readJsonFile(paths.stateFile) ?? {};
     if (existing.status !== STATUS_SUCCEEDED) {
-      updateState({ status: STATUS_SUCCEEDED, finishedAt: nowIso(), reportPath: paths.reportFile });
-      await memory.saveReport({ runId, report });
+      const counts = {
+        fixed: resolved.fixResults?.fixed?.length ?? 0,
+        rejected: resolved.fixResults?.rejected?.length ?? 0,
+        memorySkipped: resolved.fixResults?.memorySkipped?.length ?? 0,
+        humanAttention: resolved.fixResults?.humanAttention?.length ?? 0
+      };
+      updateState({
+        status: STATUS_SUCCEEDED,
+        finishedAt: nowIso(),
+        reportPath: paths.reportFile,
+        newspaperPath: existsSync(paths.newspaperFile) ? paths.newspaperFile : null,
+        counts
+      });
+      await memory.saveReport({ runId, report: reportText, summary: counts });
     }
     finalized = true;
   }
@@ -204,7 +264,7 @@ function createAuditSession({ config, runId, workspaceRoot, memory, paths, extra
   }
 
   async function onEvent(event) {
-    logRecord(buildEventRecord(event));
+    logRecord(buildEventRecord(event), { notify: false });
     handleCheckpoint(event);
     if (event.kind === "workflow.finished") {
       await finalizeReport(event.output);
@@ -229,19 +289,30 @@ function prepareAudit({
   paths,
   extraOnEvent,
   triageOptions,
-  fixOptions
+  fixOptions,
+  webhookOptions
 }) {
-  const resolvedModel = model ?? createAuditModel();
-  const session = createAuditSession({ config, runId, workspaceRoot, memory, paths, extraOnEvent });
+  const resolvedModel = model ?? createAuditModel({ env: config.modelEnv });
+  const session = createAuditSession({
+    config,
+    runId,
+    workspaceRoot,
+    modelId: resolvedModel.id,
+    memory,
+    paths,
+    extraOnEvent
+  });
   const tools = createAuditTools({
     workspaceRoot,
     memory,
     config,
     runId,
     paths,
+    modelId: resolvedModel.id,
     logEvent: session.logEvent,
     triageOptions,
-    fixOptions
+    fixOptions,
+    webhookOptions
   });
   const { workflow, agents } = createAuditWorkflow(resolvedModel, tools);
   const app = createOmega({ providers: [resolvedModel], agents });
@@ -256,13 +327,30 @@ function prepareAudit({
 async function finishAudit({ run, runId, paths, session }) {
   if (run.status === STATUS_SUCCEEDED) {
     await session.finalizeReport(run.output);
-    session.updateState({ status: STATUS_SUCCEEDED, finishedAt: nowIso(), reportPath: paths.reportFile });
+    const fixResults = readJsonFile(paths.fixResultsFile);
+    const counts = {
+      fixed: fixResults?.fixed?.length ?? 0,
+      rejected: fixResults?.rejected?.length ?? 0,
+      memorySkipped: fixResults?.memorySkipped?.length ?? 0,
+      humanAttention: fixResults?.humanAttention?.length ?? 0
+    };
+    const newspaperPath = existsSync(paths.newspaperFile) ? paths.newspaperFile : null;
+    session.updateState({
+      status: STATUS_SUCCEEDED,
+      finishedAt: nowIso(),
+      reportPath: paths.reportFile,
+      newspaperPath,
+      counts
+    });
     return {
       runId,
       status: STATUS_SUCCEEDED,
       output: run.output,
       reportPath: paths.reportFile,
+      newspaperPath,
+      digestPath: existsSync(paths.digestFile) ? paths.digestFile : null,
       eventsFile: paths.eventsFile,
+      ...counts,
       run
     };
   }
@@ -277,6 +365,7 @@ async function finishAudit({ run, runId, paths, session }) {
     output: run.output,
     error,
     reportPath: null,
+    newspaperPath: null,
     eventsFile: paths.eventsFile,
     run
   };
@@ -301,15 +390,6 @@ export async function runAudit(options = {}) {
 
   const memory = createAuditMemory(config.stateDir);
   const workflowInput = options.input ?? { workspaceRoot, runId, requestedAt: nowIso() };
-  atomicWriteJson(paths.stateFile, {
-    runId,
-    status: STATUS_RUNNING,
-    workspaceRoot,
-    input: workflowInput,
-    startedAt: nowIso(),
-    updatedAt: nowIso()
-  });
-
   const prepared = prepareAudit({
     config,
     runId,
@@ -319,8 +399,27 @@ export async function runAudit(options = {}) {
     paths,
     extraOnEvent: options.onEvent,
     triageOptions: options.triageOptions,
-    fixOptions: options.fixOptions
+    fixOptions: options.fixOptions,
+    webhookOptions: options.webhookOptions
   });
+
+  atomicWriteJson(paths.stateFile, {
+    runId,
+    status: STATUS_RUNNING,
+    workspaceRoot,
+    modelId: prepared.model.id,
+    savedConfig: {
+      sonarProjectKey: config.sonarProjectKey,
+      sonarOrganization: config.sonarOrganization,
+      localCheckCommand: config.localCheckCommand,
+      maxIssuesPerShift: config.maxIssuesPerShift
+    },
+    input: workflowInput,
+    startedAt: nowIso(),
+    updatedAt: nowIso()
+  });
+  prepared.session.logEvent({ kind: "workflow.model.selected", modelId: prepared.model.id });
+
   const run = await prepared.runner.run(prepared.workflow, {
     input: workflowInput,
     workspaceId: WORKSPACE_ID,
@@ -339,15 +438,16 @@ export async function resumeAudit(options = {}) {
   }
 
   const state = readJsonFile(paths.stateFile) ?? {};
+  const mergedConfig = state.savedConfig ? { ...config, ...state.savedConfig } : config;
   const checkpointInput = saved.checkpoint.state?.input;
   const workspaceRoot = resolve(
-    options.workspaceRoot ?? state.workspaceRoot ?? checkpointInput?.workspaceRoot ?? config.workspaceRoot
+    options.workspaceRoot ?? state.workspaceRoot ?? checkpointInput?.workspaceRoot ?? mergedConfig.workspaceRoot
   );
   const baseInput = state.input ?? checkpointInput ?? { requestedAt: nowIso() };
   const workflowInput = { ...baseInput, workspaceRoot, runId };
-  const memory = createAuditMemory(config.stateDir);
+  const memory = createAuditMemory(mergedConfig.stateDir);
   const prepared = prepareAudit({
-    config,
+    config: mergedConfig,
     runId,
     workspaceRoot,
     model: options.model,
@@ -355,8 +455,10 @@ export async function resumeAudit(options = {}) {
     paths,
     extraOnEvent: options.onEvent,
     triageOptions: options.triageOptions,
-    fixOptions: options.fixOptions
+    fixOptions: options.fixOptions,
+    webhookOptions: options.webhookOptions
   });
+  prepared.session.logEvent({ kind: "workflow.resumed", modelId: prepared.model.id });
   const run = await prepared.runner.resume(
     prepared.workflow,
     { input: workflowInput, workspaceId: WORKSPACE_ID, metadata: { runId } },
@@ -401,6 +503,7 @@ export async function runOrResumeAudit(options = {}) {
       status: STATUS_SUCCEEDED,
       alreadyCompleted: true,
       reportPath: paths.reportFile,
+      newspaperPath: existsSync(paths.newspaperFile) ? paths.newspaperFile : null,
       eventsFile: paths.eventsFile
     };
   }

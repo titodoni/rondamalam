@@ -17,6 +17,10 @@ export const IGNORED_SNAPSHOT_DIRS = new Set([
   ".git",
   "runs",
   ".omega-state",
+  ".scannerwork",
+  ".next",
+  "out",
+  "target",
   "coverage",
   "dist",
   "build"
@@ -65,6 +69,68 @@ export function collectWorkspaceFiles(workspaceRoot) {
 
 function hashBuffer(buffer) {
   return createHash("sha256").update(buffer).digest("hex");
+}
+
+export function hashFileIfExists(filePath) {
+  if (!filePath || !existsSync(filePath)) {
+    return null;
+  }
+  try {
+    return hashBuffer(readFileSync(filePath));
+  } catch {
+    return null;
+  }
+}
+
+export function buildUnifiedDiffSnippet({ beforeText, afterText, filePath, contextLines = 2, maxLines = 28 }) {
+  if (typeof beforeText !== "string" || typeof afterText !== "string" || beforeText === afterText) {
+    return null;
+  }
+  const beforeLines = beforeText.replace(/\r\n/g, "\n").split("\n");
+  const afterLines = afterText.replace(/\r\n/g, "\n").split("\n");
+  let prefix = 0;
+  while (
+    prefix < beforeLines.length &&
+    prefix < afterLines.length &&
+    beforeLines[prefix] === afterLines[prefix]
+  ) {
+    prefix += 1;
+  }
+  let beforeEnd = beforeLines.length - 1;
+  let afterEnd = afterLines.length - 1;
+  while (beforeEnd >= prefix && afterEnd >= prefix && beforeLines[beforeEnd] === afterLines[afterEnd]) {
+    beforeEnd -= 1;
+    afterEnd -= 1;
+  }
+
+  const start = Math.max(0, prefix - contextLines);
+  const trailingBefore = Math.min(beforeLines.length - 1, beforeEnd + contextLines);
+  const trailingCount = Math.max(0, trailingBefore - beforeEnd);
+  const oldCount = beforeEnd - start + 1 + trailingCount;
+  const newCount = afterEnd - start + 1 + trailingCount;
+
+  const out = [
+    `--- a/${filePath}`,
+    `+++ b/${filePath}`,
+    `@@ -${start + 1},${Math.max(0, oldCount)} +${start + 1},${Math.max(0, newCount)} @@`
+  ];
+  for (let index = start; index < prefix; index += 1) {
+    out.push(` ${beforeLines[index]}`);
+  }
+  for (let index = prefix; index <= beforeEnd; index += 1) {
+    out.push(`-${beforeLines[index]}`);
+  }
+  for (let index = prefix; index <= afterEnd; index += 1) {
+    out.push(`+${afterLines[index]}`);
+  }
+  for (let offset = 1; offset <= trailingCount; offset += 1) {
+    out.push(` ${beforeLines[beforeEnd + offset]}`);
+  }
+
+  if (out.length > maxLines) {
+    return [...out.slice(0, maxLines), ` ... (${out.length - maxLines} more diff lines)`].join("\n");
+  }
+  return out.join("\n");
 }
 
 export function createSnapshot({ workspaceRoot, backupDir }) {

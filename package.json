@@ -12,6 +12,7 @@
     "tick": "node src/index.js tick",
     "soak": "node src/index.js soak",
     "resume": "node src/index.js resume",
+    "print": "node src/index.js print",
     "demo": "node src/index.js demo",
     "test": "node --test test/*.test.js",
     "test:coverage": "node -e \"require('node:fs').mkdirSync('coverage',{recursive:true})\" && node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info test/*.test.js",

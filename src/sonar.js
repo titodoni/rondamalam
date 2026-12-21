@@ -22,7 +22,15 @@ export const UNSAFE_RULE_KEYS = new Set([
   "javascript:S3649",
   "javascript:S4426",
   "javascript:S4830",
-  "javascript:S5542"
+  "javascript:S5542",
+  "typescript:S1523",
+  "typescript:S2068",
+  "typescript:S2077",
+  "typescript:S2245",
+  "typescript:S3649",
+  "typescript:S4426",
+  "typescript:S4830",
+  "typescript:S5542"
 ]);
 
 const SAFE_TYPES = new Set(["CODE_SMELL", "BUG"]);

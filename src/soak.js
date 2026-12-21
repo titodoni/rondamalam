@@ -1,14 +1,15 @@
 import { join } from "node:path";
 import { runAudit } from "./audit.js";
 import { resolveConfig } from "./config.js";
-import { appendJsonLine, ensureDir, nowIso } from "./logging.js";
+import { appendJsonLine, atomicWriteText, ensureDir, nowIso } from "./logging.js";
+import { buildSoakSummaryMarkdown } from "./report.js";
 
 export const DEFAULT_SOAK_DURATION_MS = 6 * 60 * 60 * 1000;
 export const DEFAULT_SOAK_INTERVAL_MS = 10 * 60 * 1000;
 const RUN_PREFIX_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$/;
 
 function stampForRunId(date) {
-  return date.toISOString().replace(/[-:.]/g, "");
+  return date.toISOString().replaceAll(/[-:.]/g, "");
 }
 
 function validatePositive(value, name) {
@@ -16,6 +17,23 @@ function validatePositive(value, name) {
     throw new Error(`${name} must be a positive number`);
   }
   return value;
+}
+
+function buildPartialSummary({ startedAt, durationMs, intervalMs, entries, soakLogFile, summaryFile, stop }) {
+  const succeeded = entries.filter((entry) => entry.status === "succeeded").length;
+  return {
+    startedAt,
+    finishedAt: nowIso(),
+    durationMs,
+    intervalMs,
+    shifts: entries.length,
+    succeeded,
+    failed: entries.length - succeeded,
+    soakLogFile,
+    summaryFile,
+    entries,
+    stop
+  };
 }
 
 export async function runSoak(options = {}) {
@@ -33,9 +51,10 @@ export async function runSoak(options = {}) {
   const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const clock = options.clock ?? (() => Date.now());
   const soakLogFile = join(config.runsDir, "soak.jsonl");
+  const summaryFile = join(config.runsDir, "soak-summary.md");
   ensureDir(config.runsDir);
 
-  const startedAt = nowIso();
+  const startedAt = nowIso(new Date(clock()));
   const startMs = clock();
   const entries = [];
   let shift = 0;
@@ -59,7 +78,7 @@ export async function runSoak(options = {}) {
     }
     shift += 1;
     const runId = `${runPrefix}-${String(shift).padStart(3, "0")}-${stampForRunId(new Date(clock()))}`;
-    const shiftStartedAt = nowIso();
+    const shiftStartedAt = nowIso(new Date(clock()));
     appendJsonLine(soakLogFile, { timestamp: shiftStartedAt, kind: "soak.shift.started", shift, runId });
 
     let result;
@@ -71,6 +90,7 @@ export async function runSoak(options = {}) {
         model: options.model,
         triageOptions: options.triageOptions,
         fixOptions: options.fixOptions,
+        webhookOptions: options.webhookOptions,
         onEvent: options.onEvent
       });
     } catch (error) {
@@ -86,13 +106,29 @@ export async function runSoak(options = {}) {
       runId,
       status: result.status,
       reportPath: result.reportPath ?? null,
+      newspaperPath: result.newspaperPath ?? null,
       eventsFile: result.eventsFile ?? null,
+      fixed: result.fixed ?? 0,
+      rejected: result.rejected ?? 0,
+      memorySkipped: result.memorySkipped ?? 0,
+      humanAttention: result.humanAttention ?? 0,
       error: result.error ?? null,
       startedAt: shiftStartedAt,
-      finishedAt: nowIso()
+      finishedAt: nowIso(new Date(clock()))
     };
     entries.push(entry);
     appendJsonLine(soakLogFile, { timestamp: entry.finishedAt, kind: "soak.shift.finished", ...entry });
+    const progressSummary = buildPartialSummary({
+      startedAt,
+      durationMs,
+      intervalMs,
+      entries,
+      soakLogFile,
+      summaryFile,
+      stop
+    });
+    progressSummary.finishedAt = entry.finishedAt;
+    atomicWriteText(summaryFile, buildSoakSummaryMarkdown(progressSummary));
 
     if (stopped || shift >= maxRuns) {
       break;
@@ -104,26 +140,24 @@ export async function runSoak(options = {}) {
     await sleep(Math.min(intervalMs, remaining));
   }
 
-  const finishedAt = nowIso();
-  const succeeded = entries.filter((entry) => entry.status === "succeeded").length;
-  const summary = {
+  const summary = buildPartialSummary({
     startedAt,
-    finishedAt,
     durationMs,
     intervalMs,
-    shifts: entries.length,
-    succeeded,
-    failed: entries.length - succeeded,
-    soakLogFile,
     entries,
+    soakLogFile,
+    summaryFile,
     stop
-  };
+  });
+  summary.finishedAt = nowIso(new Date(clock()));
+  atomicWriteText(summaryFile, buildSoakSummaryMarkdown(summary));
   appendJsonLine(soakLogFile, {
-    timestamp: finishedAt,
+    timestamp: summary.finishedAt,
     kind: "soak.finished",
     shifts: summary.shifts,
     succeeded: summary.succeeded,
-    failed: summary.failed
+    failed: summary.failed,
+    summaryFile
   });
   return summary;
 }

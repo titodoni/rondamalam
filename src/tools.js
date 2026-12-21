@@ -1,6 +1,13 @@
+import { join } from "node:path";
 import { tool } from "@future-agi/omega-sdk";
 import { runFixLoop } from "./fixer.js";
-import { atomicWriteJson, readJsonFile } from "./logging.js";
+import { atomicWriteJson, atomicWriteText, readJsonFile, readJsonLines } from "./logging.js";
+import {
+  buildMorningNewspaperHtml,
+  buildMorningReport,
+  buildWebhookDigest,
+  deliverWebhookDigest
+} from "./report.js";
 import { buildTriageResult } from "./sonar.js";
 
 const EMPTY_OBJECT_SCHEMA = {
@@ -15,9 +22,11 @@ export function createAuditTools({
   config,
   runId,
   paths,
+  modelId = null,
   logEvent,
   triageOptions = {},
-  fixOptions = {}
+  fixOptions = {},
+  webhookOptions = {}
 }) {
   function record(event) {
     if (typeof logEvent === "function") {
@@ -77,7 +86,8 @@ export function createAuditTools({
 
   const recallAuditNotes = tool({
     name: "recall_audit_notes",
-    description: "Recall shared audit notes, such as the Triage agent's ranked issue list, from Omega memory.",
+    description:
+      "Recall shared audit notes, triage payloads, prior cross-shift issue outcomes, and recent shift reports from Omega memory.",
     inputSchema: {
       type: "object",
       properties: {
@@ -87,24 +97,30 @@ export function createAuditTools({
       required: ["query"],
       additionalProperties: false
     },
-    execute: async ({ query, tags }) => ({ notes: await memory.recall(query, tags ?? []) })
+    execute: async ({ query, tags }) => ({
+      notes: await memory.recall(query, tags ?? []),
+      recentShifts: await memory.recentReports(5)
+    })
   });
 
   const runFixer = tool({
     name: "run_fixer",
     description:
-      "For each safe ranked issue, snapshot the workspace, run Tirion headlessly, run local checks and the quality gate, keep only passing changes, revert failures, and return the outcomes for the morning report.",
+      "Load the ranked triage payload from Omega memory, skip unchanged files previously rejected across shifts, snapshot the workspace, run Tirion headlessly, verify local checks and the SonarQube quality gate, keep only passing changes, revert failures, and save outcomes.",
     inputSchema: EMPTY_OBJECT_SCHEMA,
     execute: async () => {
-      const triage = readJsonFile(paths.triageFile);
+      const fromMemory = await memory.loadTriage(runId);
+      const triage = fromMemory ?? readJsonFile(paths.triageFile);
       if (!triage) {
-        throw new Error("Triage result not found; run the Triage agent before the Fixer agent.");
+        throw new Error("Triage result not found in Omega memory or disk; run the Triage agent before the Fixer agent.");
       }
+      record({ kind: "triage.handoff.loaded", source: fromMemory ? "omega-memory" : "disk" });
       const result = await runFixLoop({
         config,
         workspaceRoot,
         runId,
         triage,
+        memory,
         logEvent,
         ...fixOptions
       });
@@ -113,5 +129,73 @@ export function createAuditTools({
     }
   });
 
-  return { triageSonarIssues, recallAuditNotes, runFixer };
+  const renderMorningHandover = tool({
+    name: "render_morning_handover",
+    description:
+      "Render and persist the Markdown morning report, printable broadsheet Morning Newspaper HTML edition, and Slack/Discord webhook digest from the Fixer agent's saved results.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        note: { type: "string" }
+      },
+      additionalProperties: false
+    },
+    execute: async ({ note } = {}) => {
+      const fixResults = readJsonFile(paths.fixResultsFile);
+      if (!fixResults) {
+        throw new Error("Fix results not found; run the Fixer agent before rendering the morning handover.");
+      }
+      const events = readJsonLines(paths.eventsFile);
+      const resumes = events.filter((event) => event.kind === "workflow.resumed");
+      const recoveries = events.filter((event) => event.kind === "issue.recovered");
+      const recoverySummary =
+        resumes.length > 0 || recoveries.length > 0
+          ? {
+              resumedCount: resumes.length,
+              lastResumedAt: resumes.at(-1)?.timestamp ?? null,
+              recoveredIssues: recoveries.map((event) => event.issueKey).filter(Boolean)
+            }
+          : null;
+
+      const meta = { runId, workspaceRoot, modelId, agentNote: note ?? "", recovery: recoverySummary };
+      const report = buildMorningReport(fixResults, meta);
+      const newspaper = buildMorningNewspaperHtml(fixResults, meta);
+      const digest = buildWebhookDigest(fixResults, meta);
+
+      const reportText = report.endsWith("\n") ? report : `${report}\n`;
+      atomicWriteText(paths.reportFile, reportText);
+      atomicWriteText(join(config.runsDir, "latest-report.md"), reportText);
+      atomicWriteText(paths.newspaperFile, newspaper);
+      atomicWriteText(join(config.runsDir, "latest-newspaper.html"), newspaper);
+      atomicWriteJson(paths.digestFile, digest);
+      atomicWriteJson(join(config.runsDir, "latest-digest.json"), digest);
+
+      const webhookResult = await deliverWebhookDigest(config.morningWebhookUrl, digest, webhookOptions);
+      if (webhookResult.attempted) {
+        record({
+          kind: webhookResult.delivered ? "webhook.delivered" : "webhook.failed",
+          status: webhookResult.status,
+          error: webhookResult.error ?? null
+        });
+      }
+
+      record({
+        kind: "handover.rendered",
+        reportPath: paths.reportFile,
+        newspaperPath: paths.newspaperFile,
+        digestPath: paths.digestFile,
+        webhookDelivered: webhookResult.delivered
+      });
+
+      return {
+        report,
+        reportPath: paths.reportFile,
+        newspaperPath: paths.newspaperFile,
+        digestPath: paths.digestFile,
+        summary: digest.summary
+      };
+    }
+  });
+
+  return { triageSonarIssues, recallAuditNotes, runFixer, renderMorningHandover };
 }

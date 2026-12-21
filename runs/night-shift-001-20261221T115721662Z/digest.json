@@ -1,0 +1,16 @@
+{
+  "text": "The Night Shift Gazette (night-shift-001-20261221T115721662Z) — Project titodoni_buzz [live]\nFixed: 1 | Rejected & Reverted: 0 | Memory-Skipped: 0 | Human Review: 0\n• KEPT AaKYN9-Id0qXonARwuoJ (typescript:S9383 @ components/chat/ChatWindow.tsx:432) — Gate OK",
+  "content": "The Night Shift Gazette (night-shift-001-20261221T115721662Z) — Project titodoni_buzz [live]\nFixed: 1 | Rejected & Reverted: 0 | Memory-Skipped: 0 | Human Review: 0\n• KEPT AaKYN9-Id0qXonARwuoJ (typescript:S9383 @ components/chat/ChatWindow.tsx:432) — Gate OK",
+  "summary": {
+    "runId": "night-shift-001-20261221T115721662Z",
+    "projectKey": "titodoni_buzz",
+    "mode": "live",
+    "modelId": "scripted-nightly-sonar-fixer",
+    "generatedAt": "2026-12-21T11:59:38.345Z",
+    "fixed": 1,
+    "rejected": 0,
+    "memorySkipped": 0,
+    "humanAttention": 0,
+    "rankedIssues": 11
+  }
+}

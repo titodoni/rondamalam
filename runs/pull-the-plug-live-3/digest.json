@@ -1,0 +1,16 @@
+{
+  "text": "The Night Shift Gazette (pull-the-plug-live-3) — Project titodoni_buzz [live]\nFixed: 1 | Rejected & Reverted: 0 | Memory-Skipped: 0 | Human Review: 0\n• KEPT AaKYN9-Bd0qXonARwuoI (typescript:S6845 @ components/friends/FriendListItem.tsx:47) — Gate OK",
+  "content": "The Night Shift Gazette (pull-the-plug-live-3) — Project titodoni_buzz [live]\nFixed: 1 | Rejected & Reverted: 0 | Memory-Skipped: 0 | Human Review: 0\n• KEPT AaKYN9-Bd0qXonARwuoI (typescript:S6845 @ components/friends/FriendListItem.tsx:47) — Gate OK",
+  "summary": {
+    "runId": "pull-the-plug-live-3",
+    "projectKey": "titodoni_buzz",
+    "mode": "live",
+    "modelId": "scripted-nightly-sonar-fixer",
+    "generatedAt": "2026-12-21T13:00:59.119Z",
+    "fixed": 1,
+    "rejected": 0,
+    "memorySkipped": 0,
+    "humanAttention": 0,
+    "rankedIssues": 7
+  }
+}

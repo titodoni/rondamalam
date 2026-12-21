@@ -1,0 +1,16 @@
+{
+  "text": "The Night Shift Gazette (verify-demo) — Project titodoni_buzz [live]\nFixed: 1 | Rejected & Reverted: 0 | Memory-Skipped: 0 | Human Review: 0\n• KEPT AaKYN99-d0qXonARwuoG (typescript:S9379 @ components/friends/BuddyPanels.tsx:32) — Gate OK",
+  "content": "The Night Shift Gazette (verify-demo) — Project titodoni_buzz [live]\nFixed: 1 | Rejected & Reverted: 0 | Memory-Skipped: 0 | Human Review: 0\n• KEPT AaKYN99-d0qXonARwuoG (typescript:S9379 @ components/friends/BuddyPanels.tsx:32) — Gate OK",
+  "summary": {
+    "runId": "verify-demo",
+    "projectKey": "titodoni_buzz",
+    "mode": "live",
+    "modelId": "scripted-nightly-sonar-fixer",
+    "generatedAt": "2026-12-21T12:50:45.307Z",
+    "fixed": 1,
+    "rejected": 0,
+    "memorySkipped": 0,
+    "humanAttention": 0,
+    "rankedIssues": 9
+  }
+}

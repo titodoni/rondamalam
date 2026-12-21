@@ -141,4 +141,39 @@ test("live mode rejects when analysis fails or the quality gate is not OK", asyn
   });
   assert.equal(gateFailed.passed, false);
   assert.equal(gateFailed.status, "ERROR");
+
+  const skippedLive = await checkQualityGate({
+    config,
+    workspaceRoot: workspace.root,
+    runId: "gate-skip",
+    issue: { key: "LIVE-1" },
+    localCheckPassed: false
+  });
+  assert.equal(skippedLive.passed, false);
+  assert.equal(skippedLive.status, "SKIPPED");
+
+  const timedOutGate = await checkQualityGate({
+    config: liveConfig(workspace, { SONAR_GATE_TIMEOUT_MS: "5" }),
+    workspaceRoot: workspace.root,
+    runId: "gate-timeout",
+    issue: { key: "LIVE-1" },
+    localCheckPassed: true,
+    fetchImpl: async () => jsonResponse({ analyses: [{ key: "a1", date: "d1" }] }),
+    runCommand: async () => ({ ok: true, exitCode: 0, stdout: "", stderr: "" }),
+    sleep: async () => new Promise((r) => setTimeout(r, 8))
+  });
+  assert.equal(timedOutGate.passed, false);
+  assert.equal(timedOutGate.status, "TIMEOUT");
+
+  const apiErrGate = await checkQualityGate({
+    config,
+    workspaceRoot: workspace.root,
+    runId: "gate-api-err",
+    issue: { key: "LIVE-1" },
+    localCheckPassed: true,
+    fetchImpl: async () => ({ ok: false, status: 503, statusText: "Unavailable" }),
+    runCommand: async () => ({ ok: true, exitCode: 0, stdout: "", stderr: "" })
+  });
+  assert.equal(apiErrGate.passed, false);
+  assert.equal(apiErrGate.status, "ERROR");
 });

@@ -1,0 +1,24 @@
+command: tirion "--prompt" "Fix exactly one SonarQube issue in this repository.\n\nIssue key: AaKB4qdatuvjk8BbzUJI\nProject: titodoni_rondamalam\nRule: javascript:S8786\nSeverity: MAJOR\nType: CODE_SMELL\nFile: src/config.js\nLine: 31\nMessage: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.\n\nConstraints:\n- Make the smallest safe change that resolves this issue.\n- Do not modify unrelated files or behavior.\n- Do not commit, push, or create branches.\n- If the issue cannot be fixed safely, make no changes and explain why." "--cd" "/home/tito/tirion" "--access" "workspace" "--prompt-permission-mode" "allow-and-record"
+exitCode: 0
+timedOut: false
+error: 
+--- stdout ---
+Fixed `javascript:S8786` in `src/config.js:31`.
+
+Change: replaced `\s*(.+)$` with `\s*(\S.*)$` in the `sonar.projectKey` matcher. The old pattern let `\s*` and `.+` overlap on whitespace runs after `=`, causing super-linear backtracking on long whitespace input. Requiring a non-space first character removes the ambiguity and makes matching linear.
+
+Behavior is unchanged: lines are trimmed before matching, so a valid value always starts with a non-space character and can still contain internal spaces.
+
+Verification: `unset SONAR_TOKEN; npm test` → 24/24 passing. No commit, push, or branch created.
+
+--- stderr ---
+tirion: session sess_a703275fffe6e4f3
+warning: Vortex unavailable: Vortex is not enabled for organization ‘titodoni’. Ask an administrator to enable it, or choose another organization · continuing without Vortex · check again with `tirion vortex status`
+tool: read_slice · src/config.js
+tool: read_slice · package.json
+tool: grep · readSonarProjectKey|projectKey
+tool: apply_patch · src/config.js
+tool: shell · unset SONAR_TOKEN; npm test
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: completed in 27s · 5 tool calls · 2 files · auto · 59,995 input and 1,190 output tokens · session sess_a703275fffe6e4f3
+

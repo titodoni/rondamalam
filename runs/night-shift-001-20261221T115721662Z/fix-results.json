@@ -1,0 +1,246 @@
+{
+  "runId": "night-shift-001-20261221T115721662Z",
+  "mode": "live",
+  "source": "sonar",
+  "notice": null,
+  "projectKey": "titodoni_buzz",
+  "hostUrl": "https://sonarcloud.io",
+  "error": null,
+  "generatedAt": "2026-12-21T11:59:38.345Z",
+  "fixed": [
+    {
+      "key": "AaKYN9-Id0qXonARwuoJ",
+      "rule": "typescript:S9383",
+      "severity": "MAJOR",
+      "type": "BUG",
+      "file": "components/chat/ChatWindow.tsx",
+      "line": 432,
+      "message": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+      "rank": 1,
+      "gate": {
+        "passed": true,
+        "mode": "live",
+        "status": "OK",
+        "reason": "SonarQube quality gate passed after a fresh analysis.",
+        "analysisKey": "55e30b66-fb99-4626-b06b-1b1875f29e4e",
+        "conditions": [
+          {
+            "status": "OK",
+            "metricKey": "new_reliability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_maintainability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_coverage",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "80",
+            "actualValue": "0.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_duplicated_lines_density",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "3",
+            "actualValue": "0.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_hotspots_reviewed",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "100",
+            "actualValue": "100.0"
+          }
+        ],
+        "checkedAt": "2026-12-21T11:58:16.211Z"
+      },
+      "diff": "--- a/components/chat/ChatWindow.tsx\n+++ b/components/chat/ChatWindow.tsx\n@@ -452,4 +452,7 @@\n         }\n       })\n+      .catch(() => {\n+        setNote(\"Couldn't load earlier messages. Try again.\");\n+      })\n       .finally(() => {\n         loadingEarlierRef.current = false;",
+      "durationMs": 135231,
+      "tirion": {
+        "exitCode": 0,
+        "logPath": "/home/tito/tirion/runs/night-shift-001-20261221T115721662Z/tirion/AaKYN9-Id0qXonARwuoJ.log"
+      },
+      "finishedAt": "2026-12-21T11:59:38.128Z"
+    }
+  ],
+  "rejected": [],
+  "memorySkipped": [],
+  "humanAttention": [],
+  "issues": [
+    {
+      "key": "AaKYN9-Id0qXonARwuoJ",
+      "rule": "typescript:S9383",
+      "severity": "MAJOR",
+      "type": "BUG",
+      "component": "titodoni_buzz:components/chat/ChatWindow.tsx",
+      "file": "components/chat/ChatWindow.tsx",
+      "line": 432,
+      "message": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+      "status": "OPEN",
+      "rank": 1,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN9-Rd0qXonARwuoM",
+      "rule": "typescript:S6848",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/Dialog.tsx",
+      "file": "components/Dialog.tsx",
+      "line": 58,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "status": "OPEN",
+      "rank": 2,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN99-d0qXonARwuoG",
+      "rule": "typescript:S9379",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/friends/BuddyPanels.tsx",
+      "file": "components/friends/BuddyPanels.tsx",
+      "line": 32,
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "status": "OPEN",
+      "rank": 3,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN99-d0qXonARwuoH",
+      "rule": "typescript:S9379",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/friends/BuddyPanels.tsx",
+      "file": "components/friends/BuddyPanels.tsx",
+      "line": 105,
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "status": "OPEN",
+      "rank": 4,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN9-Bd0qXonARwuoI",
+      "rule": "typescript:S6845",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/friends/FriendListItem.tsx",
+      "file": "components/friends/FriendListItem.tsx",
+      "line": 47,
+      "message": "`tabIndex` should only be declared on interactive elements.",
+      "status": "OPEN",
+      "rank": 5,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN9-Qd0qXonARwuoK",
+      "rule": "typescript:S6848",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/TitleBar.tsx",
+      "file": "components/TitleBar.tsx",
+      "line": 49,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "status": "OPEN",
+      "rank": 6,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN9-Qd0qXonARwuoL",
+      "rule": "typescript:S6848",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/TitleBar.tsx",
+      "file": "components/TitleBar.tsx",
+      "line": 72,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "status": "OPEN",
+      "rank": 7,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN99Vd0qXonARwunx",
+      "rule": "typescript:S9383",
+      "severity": "MAJOR",
+      "type": "BUG",
+      "component": "titodoni_buzz:lib/friends/api.ts",
+      "file": "lib/friends/api.ts",
+      "line": 192,
+      "message": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+      "status": "OPEN",
+      "rank": 8,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN993d0qXonARwuoF",
+      "rule": "typescript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:lib/updates/updates.ts",
+      "file": "lib/updates/updates.ts",
+      "line": 54,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "status": "OPEN",
+      "rank": 9,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN99wd0qXonARwuoD",
+      "rule": "typescript:S7773",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:lib/nudge/cooldown.ts",
+      "file": "lib/nudge/cooldown.ts",
+      "line": 48,
+      "message": "Prefer `Number.NaN` over `NaN`.",
+      "status": "OPEN",
+      "rank": 10,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN99od0qXonARwuoC",
+      "rule": "typescript:S7773",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:lib/skin/contrast.ts",
+      "file": "lib/skin/contrast.ts",
+      "line": 6,
+      "message": "Prefer `Number.parseInt` over `parseInt`.",
+      "status": "OPEN",
+      "rank": 11,
+      "safe": true,
+      "unsafeReason": null
+    }
+  ]
+}
