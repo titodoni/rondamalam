@@ -1,0 +1,6 @@
+{"timestamp":"2026-12-22T03:31:41.593Z","phase":"after_superstep","superstep":0,"completedNodeIds":["input"],"nextNodeIds":["triage"]}
+{"timestamp":"2026-12-22T03:31:42.280Z","phase":"after_superstep","superstep":1,"completedNodeIds":["input","triage"],"nextNodeIds":["fixer"]}
+{"timestamp":"2026-12-22T03:35:15.762Z","phase":"after_superstep","superstep":2,"completedNodeIds":["input","triage","fixer"],"nextNodeIds":["reporter"]}
+{"timestamp":"2026-12-22T03:35:15.923Z","phase":"after_superstep","superstep":3,"completedNodeIds":["input","triage","fixer","reporter"],"nextNodeIds":["final"]}
+{"timestamp":"2026-12-22T03:35:15.943Z","phase":"after_superstep","superstep":4,"completedNodeIds":["input","triage","fixer","reporter","final"],"nextNodeIds":[]}
+{"timestamp":"2026-12-22T03:35:15.951Z","phase":"finished","superstep":4,"completedNodeIds":["input","triage","fixer","reporter","final"],"nextNodeIds":[]}

@@ -1,0 +1,16 @@
+{
+  "text": "The Night Shift Gazette (night-shift-build-007-20261221T194254835Z) — Project titodoni_buzz [live]\nFixed: 0 | Rejected & Reverted: 1 | Memory-Skipped: 1 | Human Review: 0\n• REVERTED BUILD-003 (night-shift:build-task) — SonarQube quality gate is ERROR.",
+  "content": "The Night Shift Gazette (night-shift-build-007-20261221T194254835Z) — Project titodoni_buzz [live]\nFixed: 0 | Rejected & Reverted: 1 | Memory-Skipped: 1 | Human Review: 0\n• REVERTED BUILD-003 (night-shift:build-task) — SonarQube quality gate is ERROR.",
+  "summary": {
+    "runId": "night-shift-build-007-20261221T194254835Z",
+    "projectKey": "titodoni_buzz",
+    "mode": "live",
+    "modelId": "scripted-nightly-sonar-fixer",
+    "generatedAt": "2026-12-21T19:45:55.529Z",
+    "fixed": 0,
+    "rejected": 1,
+    "memorySkipped": 1,
+    "humanAttention": 0,
+    "rankedIssues": 10
+  }
+}

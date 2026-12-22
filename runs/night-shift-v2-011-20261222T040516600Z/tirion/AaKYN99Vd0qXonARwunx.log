@@ -1,0 +1,34 @@
+command: tirion "--prompt" "Fix exactly one SonarQube issue in this repository.\n\nIssue key: AaKYN99Vd0qXonARwunx\nProject: titodoni_buzz\nRule: typescript:S9383\nSeverity: MAJOR\nType: BUG\nFile: lib/friends/api.ts\nLine: 192\nMessage: Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.\n\nConstraints:\n- Make the smallest safe change that resolves this issue.\n- Do not modify unrelated files or behavior.\n- Add or update unit tests covering the changed lines when practical so local checks, build, and SonarQube new-code coverage pass.\n- Do not commit, push, or create branches.\n- If the issue cannot be fixed safely, make no changes and explain why." "--cd" "/home/tito/tirion/.omega-state/targets/buzz" "--access" "workspace" "--prompt-permission-mode" "allow-and-record"
+exitCode: 0
+timedOut: false
+error: 
+--- stdout ---
+Fixed. Summary:
+
+**Change** (`lib/friends/api.ts:192`): the async IIFE inside `useFriends`'s `useEffect` was a floating promise. Its entire body is wrapped in `try/catch/finally`, so it cannot reject, but rule S9383 still flags it. Marked it explicitly ignored with the `void` operator:
+
+```diff
+-    ;(async () => {
++    void (async () => {
+```
+
+No behavioral change — the promise is only explicitly discarded, satisfying the rule's "explicitly marked as ignored with the `void` operator" option.
+
+**Verification**: `eslint lib/friends/api.ts`, `tsc --noEmit`, and the full test suite (486 tests, 72 files) all pass.
+
+**Tests not added**: `useFriends` is a React hook with `useEffect`, but this repo's vitest setup runs in a `node` environment with no jsdom or React Testing Library — all existing `lib/friends/__tests__` tests cover pure functions. Covering this line would require adding hook-testing infrastructure, which conflicts with the "smallest safe change" constraint; the edit is a zero-behavior-change operator on an internally-fully-caught promise.
+
+--- stderr ---
+tirion: session sess_fa0948210ef52ad8
+warning: Vortex unavailable: Vortex is not enabled for organization ‘titodoni’. Ask an administrator to enable it, or choose another organization · continuing without Vortex · check again with `tirion vortex status`
+tool: read_slice, lib/friends/api.ts
+tool: glob, lib/friends/**
+tool: grep, useFriends|lib/friends/api
+tool: grep, renderHook
+tool: shell, grep -E '"(test|vitest|jsdom|testing-library)' package.json; ls lib/friends/__tests__/ | head; sed -n '1,40p' vitest.config.ts
+tool: apply_patch, lib/friends/api.ts
+tool: shell, npx eslint lib/friends/api.ts && npx tsc --noEmit -p tsconfig.json 2>&1 | tail -5; echo "tsc exit: ${PIPESTATUS[0]}"
+tool: shell, npm test 2>&1 | tail -8
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: completed in 50s, 8 tool calls, 1 file, auto, 102,132 input and 1,604 output tokens, session sess_fa0948210ef52ad8
+

@@ -1,0 +1,16 @@
+{
+  "text": "The Night Shift Gazette (pull-the-plug-live-4) — Project titodoni_buzz [live]\nFixed: 1 | Rejected & Reverted: 0 | Memory-Skipped: 1 | Human Review: 0\n• KEPT BUILD-002 (night-shift:build-task @ lib/crypto/__tests__/safetyNumber.test.ts) — Gate OK",
+  "content": "The Night Shift Gazette (pull-the-plug-live-4) — Project titodoni_buzz [live]\nFixed: 1 | Rejected & Reverted: 0 | Memory-Skipped: 1 | Human Review: 0\n• KEPT BUILD-002 (night-shift:build-task @ lib/crypto/__tests__/safetyNumber.test.ts) — Gate OK",
+  "summary": {
+    "runId": "pull-the-plug-live-4",
+    "projectKey": "titodoni_buzz",
+    "mode": "live",
+    "modelId": "scripted-nightly-sonar-fixer",
+    "generatedAt": "2026-12-21T22:46:59.580Z",
+    "fixed": 1,
+    "rejected": 0,
+    "memorySkipped": 1,
+    "humanAttention": 0,
+    "rankedIssues": 18
+  }
+}

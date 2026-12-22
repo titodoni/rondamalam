@@ -1,0 +1,16 @@
+{
+  "text": "The Night Shift Gazette (night-shift-v2-011-20261222T040516600Z) — Project titodoni_buzz [live]\nFixed: 0 | Rejected & Reverted: 1 | Memory-Skipped: 6 | Human Review: 0\n• REVERTED AaKYN99Vd0qXonARwunx (typescript:S9383) — Could not read pre-fix SonarQube analysis: fetch failed",
+  "content": "The Night Shift Gazette (night-shift-v2-011-20261222T040516600Z) — Project titodoni_buzz [live]\nFixed: 0 | Rejected & Reverted: 1 | Memory-Skipped: 6 | Human Review: 0\n• REVERTED AaKYN99Vd0qXonARwunx (typescript:S9383) — Could not read pre-fix SonarQube analysis: fetch failed",
+  "summary": {
+    "runId": "night-shift-v2-011-20261222T040516600Z",
+    "projectKey": "titodoni_buzz",
+    "mode": "live",
+    "modelId": "scripted-nightly-sonar-fixer",
+    "generatedAt": "2026-12-22T04:06:53.018Z",
+    "fixed": 0,
+    "rejected": 1,
+    "memorySkipped": 6,
+    "humanAttention": 0,
+    "rankedIssues": 12
+  }
+}

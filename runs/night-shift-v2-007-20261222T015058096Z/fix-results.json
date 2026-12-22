@@ -1,0 +1,359 @@
+{
+  "runId": "night-shift-v2-007-20261222T015058096Z",
+  "mode": "live",
+  "source": "sonar",
+  "notice": null,
+  "projectKey": "titodoni_buzz",
+  "hostUrl": "https://sonarcloud.io",
+  "error": null,
+  "generatedAt": "2026-12-22T01:53:45.307Z",
+  "fixed": [
+    {
+      "key": "AaKYN99-d0qXonARwuoG",
+      "rule": "typescript:S9379",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "file": "components/friends/BuddyPanels.tsx",
+      "line": 32,
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "rank": 4,
+      "gate": {
+        "passed": true,
+        "mode": "live",
+        "status": "OK",
+        "reason": "SonarQube quality gate passed after a fresh analysis.",
+        "analysisKey": "2943d4cf-2cda-44e8-9dd1-4c224ddd8021",
+        "conditions": [
+          {
+            "status": "OK",
+            "metricKey": "new_reliability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_maintainability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_coverage",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "80",
+            "actualValue": "0.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_duplicated_lines_density",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "3",
+            "actualValue": "0.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_hotspots_reviewed",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "100",
+            "actualValue": "100.0"
+          }
+        ],
+        "checkedAt": "2026-12-22T01:52:11.632Z"
+      },
+      "diff": "--- a/components/friends/BuddyPanels.tsx\n+++ b/components/friends/BuddyPanels.tsx\n@@ -30,5 +30,4 @@\n         <input\n           type=\"text\"\n-          autoFocus\n           value={props.name}\n           onChange={(e) => props.onNameChange(e.target.value)}",
+      "durationMs": 165839,
+      "tirion": {
+        "exitCode": 0,
+        "logPath": "/home/tito/tirion/runs/night-shift-v2-007-20261222T015058096Z/tirion/AaKYN99-d0qXonARwuoG.log"
+      },
+      "finishedAt": "2026-12-22T01:53:44.635Z"
+    }
+  ],
+  "rejected": [],
+  "memorySkipped": [
+    {
+      "key": "BUILD-003",
+      "rule": "night-shift:build-task",
+      "severity": "CRITICAL",
+      "type": "BUILD_TASK",
+      "file": "lib/chat/__tests__/copy.test.ts",
+      "line": null,
+      "message": "Build unit test suite for plain-text conversation formatting and clipboard copy",
+      "rank": 1,
+      "priorRunId": "night-shift-v2-001-20261221T223154317Z",
+      "reason": "Previously completed in shift night-shift-v2-001-20261221T223154317Z.",
+      "finishedAt": "2026-12-22T01:50:58.793Z"
+    },
+    {
+      "key": "BUILD-002",
+      "rule": "night-shift:build-task",
+      "severity": "CRITICAL",
+      "type": "BUILD_TASK",
+      "file": "lib/crypto/__tests__/safetyNumber.test.ts",
+      "line": null,
+      "message": "Build unit test suite for cryptographic Safety Number generation",
+      "rank": 2,
+      "priorRunId": "pull-the-plug-live-4",
+      "reason": "Previously completed in shift pull-the-plug-live-4.",
+      "finishedAt": "2026-12-22T01:50:58.794Z"
+    },
+    {
+      "key": "BUILD-001",
+      "rule": "night-shift:build-task",
+      "severity": "CRITICAL",
+      "type": "BUILD_TASK",
+      "file": "lib/validation/__tests__/profile.test.ts",
+      "line": null,
+      "message": "Build unit test suite for profile and message validation rules",
+      "rank": 3,
+      "priorRunId": "night-shift-v2-004-20261222T001233523Z",
+      "reason": "Previously completed in shift night-shift-v2-004-20261222T001233523Z.",
+      "finishedAt": "2026-12-22T01:50:58.795Z"
+    }
+  ],
+  "humanAttention": [],
+  "issues": [
+    {
+      "key": "BUILD-003",
+      "rule": "night-shift:build-task",
+      "severity": "CRITICAL",
+      "type": "BUILD_TASK",
+      "component": null,
+      "file": "lib/chat/__tests__/copy.test.ts",
+      "line": null,
+      "message": "Build unit test suite for plain-text conversation formatting and clipboard copy",
+      "description": "Create Vitest unit tests for lib/chat/copy.ts covering conversationText formatting and copyText clipboard behavior under Vitest's node environment.",
+      "acceptanceCriteria": [
+        "Test conversationText with mine messages, friend messages, system lines, formatted timestamps, null timestamps, and empty conversation lists.",
+        "Test copyText success path using a stubbed navigator.clipboard.writeText and verify cleanup of global stubs after each test.",
+        "Verify with `npm test && npm run typecheck && npx next build --webpack` (use `--webpack`, not Turbopack `npm run build`, because node_modules is symlinked in this worktree)."
+      ],
+      "status": "OPEN",
+      "rank": 1,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "BUILD-002",
+      "rule": "night-shift:build-task",
+      "severity": "CRITICAL",
+      "type": "BUILD_TASK",
+      "component": null,
+      "file": "lib/crypto/__tests__/safetyNumber.test.ts",
+      "line": null,
+      "message": "Build unit test suite for cryptographic Safety Number generation",
+      "description": "Create Vitest unit tests for lib/crypto/safetyNumber.ts using real libsodium public keys generated via sodium.crypto_box_keypair() encoded with URLSAFE_NO_PADDING.",
+      "acceptanceCriteria": [
+        "Verify 30-digit output formatted as six 5-digit space-separated groups.",
+        "Verify order symmetry: safetyNumber(keyA, keyB) equals safetyNumber(keyB, keyA) and is deterministic.",
+        "Verify distinct key pairs produce different safety numbers and malformed or wrong-length keys throw 'Invalid key'.",
+        "Verify with `npm test && npm run typecheck && npx next build --webpack` (use `--webpack`, not Turbopack `npm run build`, because node_modules is symlinked in this worktree)."
+      ],
+      "status": "OPEN",
+      "rank": 2,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "BUILD-001",
+      "rule": "night-shift:build-task",
+      "severity": "CRITICAL",
+      "type": "BUILD_TASK",
+      "component": null,
+      "file": "lib/validation/__tests__/profile.test.ts",
+      "line": null,
+      "message": "Build unit test suite for profile and message validation rules",
+      "description": "Create comprehensive Vitest unit tests for lib/validation/profile.ts covering email, password length bounds, display name derivation and limits, status/nowPlaying/messageBody limits, and checkAvatar size and MIME type validation.",
+      "acceptanceCriteria": [
+        "Test isValidEmail, isValidPassword, displayNameFromEmail, isValidDisplayName, isValidStatus, isValidNowPlaying, isValidMessageBody, and checkAvatar including boundary and invalid inputs.",
+        "Do not modify lib/validation/profile.ts unless a real bug is discovered.",
+        "Verify with `npm test && npm run typecheck && npx next build --webpack` (use `--webpack`, not Turbopack `npm run build`, because node_modules is symlinked in this worktree)."
+      ],
+      "status": "OPEN",
+      "rank": 3,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN99-d0qXonARwuoG",
+      "rule": "typescript:S9379",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/friends/BuddyPanels.tsx",
+      "file": "components/friends/BuddyPanels.tsx",
+      "line": 32,
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "status": "OPEN",
+      "rank": 4,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKauuexOd6xvA3GVR5b",
+      "rule": "typescript:S9379",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/friends/BuddyPanels.tsx",
+      "file": "components/friends/BuddyPanels.tsx",
+      "line": 105,
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "status": "OPEN",
+      "rank": 5,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN9-Bd0qXonARwuoI",
+      "rule": "typescript:S6845",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/friends/FriendListItem.tsx",
+      "file": "components/friends/FriendListItem.tsx",
+      "line": 47,
+      "message": "`tabIndex` should only be declared on interactive elements.",
+      "status": "OPEN",
+      "rank": 6,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN9-Qd0qXonARwuoK",
+      "rule": "typescript:S6848",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/TitleBar.tsx",
+      "file": "components/TitleBar.tsx",
+      "line": 49,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "status": "OPEN",
+      "rank": 7,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKZUgna23VFyXbglFjG",
+      "rule": "typescript:S6848",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/TitleBar.tsx",
+      "file": "components/TitleBar.tsx",
+      "line": 72,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "status": "OPEN",
+      "rank": 8,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN99Vd0qXonARwunx",
+      "rule": "typescript:S9383",
+      "severity": "MAJOR",
+      "type": "BUG",
+      "component": "titodoni_buzz:lib/friends/api.ts",
+      "file": "lib/friends/api.ts",
+      "line": 192,
+      "message": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+      "status": "OPEN",
+      "rank": 9,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "BUILD-004",
+      "rule": "night-shift:build-task",
+      "severity": "MAJOR",
+      "type": "BUILD_TASK",
+      "component": null,
+      "file": "lib/nudge/__tests__/store.test.ts",
+      "line": null,
+      "message": "Build unit test suite for Nudge localStorage store adapters",
+      "description": "Create Vitest unit tests for lib/nudge/store.ts covering cooldownKey, loadSentLog, recordDeliveredNudge, loadCooldown, loadRecentNudges, saveReceivedNudge, and announceChatSeen with stubbed localStorage.",
+      "acceptanceCriteria": [
+        "Verify sent log persistence, per-friend cooldown recording and restoration, recent nudge saving, and chat-seen announcement payloads.",
+        "Verify graceful fallback behavior when localStorage is unavailable or throws.",
+        "Verify with `npm test && npm run typecheck && npx next build --webpack` (use `--webpack`, not Turbopack `npm run build`, because node_modules is symlinked in this worktree)."
+      ],
+      "status": "OPEN",
+      "rank": 10,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "BUILD-005",
+      "rule": "night-shift:build-task",
+      "severity": "MAJOR",
+      "type": "BUILD_TASK",
+      "component": null,
+      "file": "lib/supabase/__tests__/config-error.test.ts",
+      "line": null,
+      "message": "Build unit test suite for SupabaseConfigError formatting and metadata",
+      "description": "Create Vitest unit tests for lib/supabase/config-error.ts verifying error inheritance, name, missing-variable list preservation, and formatted guidance message.",
+      "acceptanceCriteria": [
+        "Verify SupabaseConfigError is an instance of Error with name 'SupabaseConfigError'.",
+        "Verify single and multiple missing env vars are listed in message and preserved in the missing property.",
+        "Verify with `npm test && npm run typecheck && npx next build --webpack` (use `--webpack`, not Turbopack `npm run build`, because node_modules is symlinked in this worktree)."
+      ],
+      "status": "OPEN",
+      "rank": 11,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN993d0qXonARwuoF",
+      "rule": "typescript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:lib/updates/updates.ts",
+      "file": "lib/updates/updates.ts",
+      "line": 54,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "status": "OPEN",
+      "rank": 12,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN99wd0qXonARwuoD",
+      "rule": "typescript:S7773",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:lib/nudge/cooldown.ts",
+      "file": "lib/nudge/cooldown.ts",
+      "line": 48,
+      "message": "Prefer `Number.NaN` over `NaN`.",
+      "status": "OPEN",
+      "rank": 13,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN99od0qXonARwuoC",
+      "rule": "typescript:S7773",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:lib/skin/contrast.ts",
+      "file": "lib/skin/contrast.ts",
+      "line": 6,
+      "message": "Prefer `Number.parseInt` over `parseInt`.",
+      "status": "OPEN",
+      "rank": 14,
+      "safe": true,
+      "unsafeReason": null
+    }
+  ]
+}

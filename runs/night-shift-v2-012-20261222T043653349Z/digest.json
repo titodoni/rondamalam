@@ -1,0 +1,16 @@
+{
+  "text": "The Night Shift Gazette (night-shift-v2-012-20261222T043653349Z) — Project titodoni_buzz [live]\nFixed: 1 | Rejected & Reverted: 0 | Memory-Skipped: 7 | Human Review: 0\n• KEPT BUILD-004 (night-shift:build-task @ lib/nudge/__tests__/store.test.ts) — Gate OK",
+  "content": "The Night Shift Gazette (night-shift-v2-012-20261222T043653349Z) — Project titodoni_buzz [live]\nFixed: 1 | Rejected & Reverted: 0 | Memory-Skipped: 7 | Human Review: 0\n• KEPT BUILD-004 (night-shift:build-task @ lib/nudge/__tests__/store.test.ts) — Gate OK",
+  "summary": {
+    "runId": "night-shift-v2-012-20261222T043653349Z",
+    "projectKey": "titodoni_buzz",
+    "mode": "live",
+    "modelId": "scripted-nightly-sonar-fixer",
+    "generatedAt": "2026-12-22T04:39:42.946Z",
+    "fixed": 1,
+    "rejected": 0,
+    "memorySkipped": 7,
+    "humanAttention": 0,
+    "rankedIssues": 12
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "text": "The Night Shift Gazette (night-shift-009-20261221T135632102Z) — Project titodoni_rondamalam [live]\nFixed: 0 | Rejected & Reverted: 0 | Memory-Skipped: 0 | Human Review: 0",
+  "content": "The Night Shift Gazette (night-shift-009-20261221T135632102Z) — Project titodoni_rondamalam [live]\nFixed: 0 | Rejected & Reverted: 0 | Memory-Skipped: 0 | Human Review: 0",
+  "summary": {
+    "runId": "night-shift-009-20261221T135632102Z",
+    "projectKey": "titodoni_rondamalam",
+    "mode": "live",
+    "modelId": "scripted-nightly-sonar-fixer",
+    "generatedAt": "2026-12-21T13:56:32.623Z",
+    "fixed": 0,
+    "rejected": 0,
+    "memorySkipped": 0,
+    "humanAttention": 0,
+    "rankedIssues": 0
+  }
+}

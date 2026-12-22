@@ -1,81 +1,44 @@
-# 3-minute demo video script
+# 3-minute demo video script & Antigravity recording order
 
-Goal: show Tirion building/fixing with SonarQube checks, the Omega agents working together, the SonarQube quality gate passing, the pull-the-plug test, and the morning report. Keep it under 3 minutes.
+Goal: show Tirion building the project and fixing/building code overnight, the three Omega agents handing off work with crash-safe checkpoints and cross-shift memory, live SonarQube quality-gate verification, the pull-the-plug test, the 6.25-hour run log, and **The Night Shift Gazette** Morning Newspaper — all in **<= 3:00**.
 
-## Recording status (updated 2026-12-21 13:03 UTC / 20:03 WIB)
+## Antigravity App Recording Order (record in this exact sequence)
 
-- Shots 1–3 recorded: README + `package.json` deps, `npm run check` (35 tests pass), SonarCloud gate Passed.
-- Shot 4 recorded: live agent run on `titodoni_buzz` (`runs/demo-buzz-live/`, 8 issues ranked, fixed `BuddyPanels.tsx:104`, live gate OK 141s).
-- Shot 5 recorded: Tirion log + `git diff` proof from `runs/demo-buzz-live/tirion/`.
-- Shot 6 recorded: pull-the-plug `runs/pull-the-plug-live-3/` — killed after Triage checkpoint, `npm run resume` finished Fixer + Reporter, `triage` started once, fixed `FriendListItem.tsx:47`, live gate OK 124s.
-- **Shot 7 pending:** re-shoot the soak wrap-up in the morning, after the 6-hour soak ends at **01:36 WIB (18:36 UTC, 2026-12-21)**. Soak started **19:36 WIB (12:36 UTC)**.
-- Soak note: `titodoni_rondamalam` has 0 open Sonar issues, so soak shifts complete cleanly with 0 fixes; live fix activity is shown from the `titodoni_buzz` runs above.
+Set up two clean views in Antigravity (Editor/Terminal + Browser tab for SonarCloud & Morning Newspaper). Record each clip cleanly, then splice in order (total target: **2:45–2:55**):
 
-## Before recording
+| Order | Clip | Target Length | Where to Record | Exact Action / Command to Show | What to Say (1–2 sentences) |
+| --- | --- | --- | --- | --- | --- |
+| **1** | **Hook & Stack Proof** | `0:00–0:20` (20s) | Antigravity Editor (`README.md` + `package.json`) | Show `package.json` (`@future-agi/omega-core`, `omega-sdk`, `omega-memory` only) and `night-shift-backlog.json`. | "Meet Omega Night Shift: three Omega agents that triage SonarQube issues and backlog build tasks overnight, hand every code edit to Tirion, and only keep changes that pass tests, Next.js build, and the live SonarQube quality gate." |
+| **2** | **Built with Tirion + SonarCloud Gate** | `0:20–0:45` (25s) | Antigravity Terminal + Browser (SonarCloud) | Run `npm run check` (43/43 tests passing, ~93% coverage), show `git log -n 5 --oneline` (Tirion-built commits), then switch to SonarCloud `titodoni_rondamalam` showing **Quality Gate: Passed** on `main`. | "Tirion CLI built the project and its build-backlog + cross-shift memory upgrades. All 43 tests pass with 93% coverage, and the SonarCloud quality gate is green on main." |
+| **3** | **Agents + Tirion at Work (Build & Fix)** | `0:45–1:25` (40s) | Antigravity Editor/Terminal | Show a live shift report & Tirion session log: `cat runs/night-shift-v2-002-20261221T230711663Z/morning-report.md` (CRITICAL bug fix in `profileMerge.ts` + Gate OK) and `head -n 30 runs/night-shift-v2-012-20261222T043653349Z/tirion/BUILD-004.log` (Tirion building 265 lines of new unit tests). | "Each shift, Triage fetches live SonarQube issues and backlog tasks, hands them through Omega memory to the Fixer, and invokes `tirion --prompt` headlessly. Tirion both fixes bugs and builds new unit test suites, gated by Vitest, TypeScript, Next.js build, and live SonarQube scans." |
+| **4** | **Pull-the-Plug Live Crash & Resume** | `1:25–2:10` (45s) | Already-recorded `pull-the-plug-live-4` take (or replay proof in Antigravity Terminal) | Splice your recorded `Ctrl+C` + `npm run resume` clip from `pull-the-plug-live-4` (speed up the 200s build/gate wait to 8x), then show proof: `bash /tmp/ptp-proof.sh` (`1 triage`, `2 fixer`, `1 reporter`, snapshot recovered, `BUILD-002` kept with `Gate: OK`). | "Here's the pull-the-plug test: I hit Ctrl+C right after the Triage checkpoint while Tirion is running. `npm run resume` skips Triage completely, restores the interrupted snapshot, finishes `BUILD-002` with Tirion, and passes the live SonarQube quality gate." |
+| **5** | **6.25-Hour Unattended Soak Proof** | `2:10–2:30` (20s) | Antigravity Terminal | Run `cat runs/soak-summary.md` and `tail -n 6 runs/soak.jsonl` (highlight `6.25h`, `12/12 succeeded`, `9 fixed`, `3 rejected & reverted`, `41 skipped via Omega memory`). | "Left running unattended for 6.25 hours across 12 paced shifts: 9 builds and fixes passed live SonarQube gates, 3 unsafe/failing changes were honestly reverted, and Omega memory skipped 41 already-processed items so zero work was wasted." |
+| **6** | **Morning Newspaper Handover & Wrap-Up** | `2:30–2:55` (25s) | Browser (`runs/latest-newspaper.html` & `runs/pull-the-plug-live-4/newspaper.html`) | Scroll **The Night Shift Gazette** broadsheet (front-page headline, diff clippings, honest Corrections & Retractions column, Omega Memory box, Crash Recovery badge). End on GitHub repo URL `github.com/titodoni/rondamalam`. | "Every morning ends with The Night Shift Gazette — a printable broadsheet newspaper showing diffs, honest rollbacks, and crash recovery. Built with Tirion, running on Omega, open-source at github.com/titodoni/rondamalam." |
 
-- `.env` contains live `SONAR_TOKEN`, `SONAR_ORGANIZATION=titodoni`, `SONAR_PROJECT_KEY=titodoni_rondamalam`.
-- `tirion` is on `PATH` and authenticated for headless use.
-- SonarCloud project `titodoni_rondamalam` shows a passing quality gate on `main`.
-- `npm test` passes and `coverage/lcov.info` exists.
-- For visible agent fixes, target the `titodoni_buzz` SonarCloud project at `.omega-state/targets/buzz` (10 open issues; `titodoni_rondamalam` is clean).
-
-## Shot list (final order, ~2:50)
-
-1. **0:00-0:20 - Setup and proof of stack.** Show `README.md` top and `package.json` dependencies (`@future-agi/omega-*` only). Mention the agents run on Omega and hand fixes to Tirion.
-2. **0:20-0:45 - Checks and SonarQube gate.** Run `npm run check` and show 35 tests + coverage passing. Show the SonarCloud `titodoni_rondamalam` quality gate Passed page.
-3. **0:45-1:35 - Agents at work.** Run the live buzz shift (command below, new run id), show Triage ranking 8 issues and Fixer invoking Tirion, gate OK, then `cat runs/demo-buzz-live/morning-report.md`. Speed up gate waits in edit.
-4. **1:35-1:55 - Tirion building proof.** Show `cat runs/demo-buzz-live/tirion/*.log | head -30` and `git -C .omega-state/targets/buzz diff -- components/friends/BuddyPanels.tsx`: Tirion read file, applied patch, ran typecheck/lint, passed local checks.
-5. **1:55-2:40 - Pull-the-plug test.** Start a live buzz run, Ctrl+C after `checkpoint saved: completed=[input, triage] -> next=[fixer]`, run `npm run resume`, wait for `status: succeeded` + report path. Show `grep '"kind":"workflow.step.started"' runs/pull-the-plug-live-3/events.jsonl | grep -o '"nodeId":"[a-z]*"' | sort | uniq -c` (triage once, fixer killed+resumed) and `ls runs/pull-the-plug-live-3/morning-report.md`. Automated equivalent: `test/resume.test.js` in `npm test`.
-6. **2:40-2:50 - Morning Newspaper + wrap-up.** Open `runs/latest-newspaper.html` (**The Night Shift Gazette**) briefly, then `cat runs/soak-summary.md` showing the full 6-hour soak span, and mention repo URL `github.com/titodoni/rondamalam`. Re-shoot this shot after 01:36 WIB.
-
-## Agent run commands (buzz project, live SonarQube)
+## Quick Terminal Commands for Recording Clips 2, 3, 4, 5
 
 ```bash
-cd /home/tito/tirion && node src/index.js run \
-  --run-id demo-buzz-live \
-  --workspace-root /home/tito/tirion/.omega-state/targets/buzz \
-  --runs-dir /home/tito/tirion/runs \
-  --state-dir /home/tito/tirion/.omega-state \
-  --project-key titodoni_buzz \
-  --organization titodoni \
-  --local-check "npm test && npm run typecheck" \
-  --max-issues 1
-```
+# Clip 2: Tests + coverage + commit history
+npm run check
+git log -n 5 --oneline
 
-## Pull-the-plug commands
+# Clip 3: Live fix diff + Tirion build log
+head -n 35 runs/night-shift-v2-002-20261221T230711663Z/morning-report.md
+head -n 30 runs/night-shift-v2-012-20261222T043653349Z/tirion/BUILD-004.log
 
-```bash
-# 1. Start a live shift watching buzz (use a fresh run id per take)
-node src/index.js run \
-  --run-id pull-the-plug-live-3 \
-  --workspace-root /home/tito/tirion/.omega-state/targets/buzz \
-  --runs-dir /home/tito/tirion/runs \
-  --state-dir /home/tito/tirion/.omega-state \
-  --project-key titodoni_buzz \
-  --organization titodoni \
-  --local-check "npm test && npm run typecheck" \
-  --max-issues 1
+# Clip 4: Pull-the-plug step count & crash-recovery report proof
+grep '"kind":"workflow.step.started"' runs/pull-the-plug-live-4/events.jsonl | grep -o '"nodeId":"[a-z]*"' | sort | uniq -c
+head -n 35 runs/pull-the-plug-live-4/morning-report.md
 
-# 2. As soon as you see:
-#    checkpoint saved: completed=[input, triage] -> next=[fixer]
-#    Press Ctrl+C (or kill -9) right in the middle of the job!
-
-# 3. Resume from the saved checkpoint (remembers workspace, project key, and checks automatically):
-npm run resume
-
-# 4. Verify: triage started once; fixer started twice (killed + resumed); report exists
-grep '"kind":"workflow.step.started"' runs/pull-the-plug-live-3/events.jsonl | grep -o '"nodeId":"[a-z]*"' | sort | uniq -c
-ls runs/pull-the-plug-live-3/morning-report.md
-```
-
-## Morning wrap-up shot (after 01:36 WIB / 18:36 UTC)
-
-```bash
-date -u
+# Clip 5: 6.25-hour soak proof
 cat runs/soak-summary.md
-tail -5 runs/soak.jsonl
+tail -n 6 runs/soak.jsonl
 ```
 
-Say: "Six-hour unattended soak log proves the agents worked alone overnight. Repo github.com/titodoni/rondamalam."
+## Recording Checklist
 
-Then commit the overnight artifacts (`runs/soak.jsonl`, `runs/soak-summary.md`, overnight `runs/night-shift-*` dirs, `runs/latest-*`), upload the edited video (<= 3:00) to YouTube/Loom unlisted, and fill the submission form.
+- [x] Clip 4 live pull-the-plug take (`runs/pull-the-plug-live-4/`) recorded (`BUILD-002`, `Gate: OK`, `1 triage / 2 fixer / 1 reporter`)
+- [x] 6.25-hour soak finished (`runs/soak-summary.md`, `12/12` shifts, `9 fixed`, `3 reverted`, `41 memory skipped`)
+- [ ] Record Clips 1, 2, 3, 5, 6 in Antigravity following the table above
+- [ ] Splice all 6 clips in order (`<= 3:00`), speed up wait segments in Clip 4
+- [ ] Upload to YouTube/Loom and add link to submission form + X/LinkedIn posts

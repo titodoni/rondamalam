@@ -1,0 +1,179 @@
+{
+  "runId": "night-shift-buzz-001-20261221T153441899Z",
+  "mode": "live",
+  "source": "sonar",
+  "notice": null,
+  "projectKey": "titodoni_buzz",
+  "hostUrl": "https://sonarcloud.io",
+  "error": null,
+  "generatedAt": "2026-12-21T15:38:33.802Z",
+  "fixed": [],
+  "rejected": [
+    {
+      "key": "AaKYN9-Qd0qXonARwuoK",
+      "rule": "typescript:S6848",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "file": "components/TitleBar.tsx",
+      "line": 49,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "rank": 1,
+      "reason": "SonarQube quality gate is ERROR.",
+      "reverted": true,
+      "restoreError": null,
+      "gate": {
+        "passed": false,
+        "mode": "live",
+        "status": "ERROR",
+        "reason": "SonarQube quality gate is ERROR.",
+        "analysisKey": "9316f528-e4af-4ee2-b502-bd81875d8537",
+        "conditions": [
+          {
+            "status": "OK",
+            "metricKey": "new_reliability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_maintainability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "ERROR",
+            "metricKey": "new_coverage",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "80",
+            "actualValue": "0.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_duplicated_lines_density",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "3",
+            "actualValue": "0.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_hotspots_reviewed",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "100",
+            "actualValue": "100.0"
+          }
+        ],
+        "checkedAt": "2026-12-21T15:36:39.586Z"
+      },
+      "durationMs": 229769,
+      "tirion": {
+        "exitCode": 0,
+        "timedOut": false,
+        "logPath": "/home/tito/tirion/runs/night-shift-buzz-001-20261221T153441899Z/tirion/AaKYN9-Qd0qXonARwuoK.log"
+      },
+      "finishedAt": "2026-12-21T15:38:33.104Z"
+    }
+  ],
+  "memorySkipped": [],
+  "humanAttention": [],
+  "issues": [
+    {
+      "key": "AaKYN9-Qd0qXonARwuoK",
+      "rule": "typescript:S6848",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/TitleBar.tsx",
+      "file": "components/TitleBar.tsx",
+      "line": 49,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "status": "OPEN",
+      "rank": 1,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN9-Qd0qXonARwuoL",
+      "rule": "typescript:S6848",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:components/TitleBar.tsx",
+      "file": "components/TitleBar.tsx",
+      "line": 72,
+      "message": "Avoid non-native interactive elements. If using native HTML is not possible, add an appropriate role and support for tabbing, mouse, keyboard, and touch inputs to an interactive content element.",
+      "status": "OPEN",
+      "rank": 2,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN99Vd0qXonARwunx",
+      "rule": "typescript:S9383",
+      "severity": "MAJOR",
+      "type": "BUG",
+      "component": "titodoni_buzz:lib/friends/api.ts",
+      "file": "lib/friends/api.ts",
+      "line": 192,
+      "message": "Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.",
+      "status": "OPEN",
+      "rank": 3,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN993d0qXonARwuoF",
+      "rule": "typescript:S8786",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:lib/updates/updates.ts",
+      "file": "lib/updates/updates.ts",
+      "line": 54,
+      "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+      "status": "OPEN",
+      "rank": 4,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN99wd0qXonARwuoD",
+      "rule": "typescript:S7773",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:lib/nudge/cooldown.ts",
+      "file": "lib/nudge/cooldown.ts",
+      "line": 48,
+      "message": "Prefer `Number.NaN` over `NaN`.",
+      "status": "OPEN",
+      "rank": 5,
+      "safe": true,
+      "unsafeReason": null
+    },
+    {
+      "key": "AaKYN99od0qXonARwuoC",
+      "rule": "typescript:S7773",
+      "severity": "MINOR",
+      "type": "CODE_SMELL",
+      "component": "titodoni_buzz:lib/skin/contrast.ts",
+      "file": "lib/skin/contrast.ts",
+      "line": 6,
+      "message": "Prefer `Number.parseInt` over `parseInt`.",
+      "status": "OPEN",
+      "rank": 6,
+      "safe": true,
+      "unsafeReason": null
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+command: tirion "--prompt" "Fix exactly one SonarQube issue in this repository.\n\nIssue key: AaKYN991d0qXonARwuoE\nProject: titodoni_buzz\nRule: typescript:S2871\nSeverity: CRITICAL\nType: BUG\nFile: lib/realtime/presence.ts\nLine: 228\nMessage: Provide a compare function that depends on \"String.localeCompare\", to reliably sort elements alphabetically.\n\nConstraints:\n- Make the smallest safe change that resolves this issue.\n- Do not modify unrelated files or behavior.\n- Add or update unit tests covering the changed lines when practical so local checks, build, and SonarQube new-code coverage pass.\n- Do not commit, push, or create branches.\n- If the issue cannot be fixed safely, make no changes and explain why." "--cd" "/home/tito/tirion/.omega-state/targets/buzz" "--access" "workspace" "--prompt-permission-mode" "allow-and-record"
+exitCode: 0
+timedOut: false
+error: 
+--- stdout ---
+Fixed the SonarQube issue at `lib/realtime/presence.ts:228` (typescript:S2871).
+
+**Change**
+- `lib/realtime/presence.ts`: extracted the friend-list cache key into an exported pure helper `friendIdsKey(friendIds)` that sorts with `sort((a, b) => a.localeCompare(b))` (matching the existing convention in `lib/friends/profileMerge.ts`), and the hook now calls it. Behavior is unchanged: the key is only a stable set-of-ids key, and `localeCompare` is deterministic for a given id set.
+- `lib/realtime/__tests__/presenceFriends.test.ts` (new): 4 tests covering order independence, empty list, duplicates, and not mutating the caller's array.
+- `vitest.config.ts`: added the `@` → repo-root alias (same as `tsconfig.json` `paths`) so tests can import app modules that use `@/` imports; without it the new test could not import `presence.ts`.
+
+**Verification**
+- `npm test`: 69 files, 464 tests passed.
+- `npx tsc --noEmit`: clean.
+- `npx eslint` on the three touched files: clean.
+
+Not run: `npm run build` (no production code path or config consumed by the build changed beyond the extracted helper, and typecheck/lint/tests cover it).
+
+No commits, pushes, or branches created.
+
+--- stderr ---
+tirion: session sess_c83cd258a4f17e09
+warning: Vortex unavailable: Vortex is not enabled for organization ‘titodoni’. Ask an administrator to enable it, or choose another organization · continuing without Vortex · check again with `tirion vortex status`
+tool: read_slice, lib/realtime/presence.ts
+tool: grep, \.sort\(
+tool: glob, **/*presence*
+tool: shell, ls lib/realtime/__tests__/ && grep -rl "renderHook\|@testing-library" --include=*.ts --include=*.tsx lib app components e2e 2>/dev/null | head -20 && cat package.json | head -60
+tool: read_slice, lib/realtime/presence.ts
+tool: shell, cat vitest.config.ts && sed -n 1,40p lib/realtime/__tests__/presenceMerge.test.ts
+tool: shell, grep -rn "realtime/presence\"" --include=*.ts --include=*.tsx lib app components | head; grep -rn "from \"../presence\"\|from \"./presence\"" -r lib app components | head
+tool: read_slice, lib/realtime/presence.ts
+tool: read_slice, lib/realtime/presence.ts
+tool: read_slice, lib/realtime/presence.ts
+tool: apply_patch, lib/realtime/presence.ts
+tool: shell, head -30 lib/realtime/liveChannel.ts lib/realtime/activity.ts lib/tauri/windows.ts lib/presence/state.ts
+tool: shell, sed -n 1,40p lib/supabase/browser-client.ts; sed -n 1,25p lib/auth/session.ts
+tool: apply_patch, lib/realtime/presence.ts
+tool: write_file, lib/realtime/__tests__/presenceFriends.test.ts
+tool: shell, npx vitest run lib/realtime/__tests__/presenceFriends.test.ts 2>&1 | tail -30
+tool: shell, cat tsconfig.json
+tool: write_file, vitest.config.ts
+tool: write_file, vitest.config.ts, failed: write_file acts on the whole of vitest.config.ts, which needs a read_slice of the file first; seeing its lines in grep matches or shell output, even every line, is not a read of it
+tool: read_slice, vitest.config.ts
+tool: write_file, vitest.config.ts
+tool: shell, npx vitest run lib/realtime/__tests__/presenceFriends.test.ts 2>&1 | tail -25
+tool: shell, npm test 2>&1 | tail -15; npx tsc --noEmit 2>&1 | tail -5; npx eslint lib/realtime/presence.ts lib/realtime/__tests__/presenceFriends.test.ts vitest.config.ts 2>&1 | tail -10
+tool: diff_context
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: completed in 58s, 23 tool calls, 3 files, auto, 437,543 input and 6,067 output tokens, session sess_c83cd258a4f17e09
+

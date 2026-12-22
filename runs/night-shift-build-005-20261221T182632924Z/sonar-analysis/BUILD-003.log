@@ -1,0 +1,210 @@
+command: npx --yes sonarqube-scanner
+exitCode: 0
+timedOut: false
+error: 
+--- stdout ---
+[INFO]  Bootstrapper: Retrieving info from "package.json" file
+[INFO]  Bootstrapper: Platform: linux x64
+[INFO]  Bootstrapper: Server URL: https://sonarcloud.io
+[INFO]  Bootstrapper: Using SonarScanner for NPM (@sonar/scan)
+[INFO]  Bootstrapper: Version: 5.1.0
+[INFO]  Bootstrapper: JRE provisioning is supported
+[INFO]  Bootstrapper: Using JRE from the cache
+[INFO]  ScannerEngine: Starting SonarScanner Engine...
+[INFO]  ScannerEngine: Java 21.0.13.1 Eclipse Adoptium (64-bit)
+[INFO]  ScannerEngine: Load global settings
+[INFO]  ScannerEngine: Load global settings (done) | time=1257ms
+[INFO]  ScannerEngine: Server id: 1BD809FA-AWHW8ct9-T_TB3XqouNu
+[INFO]  ScannerEngine: Loading required plugins
+[INFO]  ScannerEngine: Load plugins index
+[INFO]  ScannerEngine: Load plugins index (done) | time=267ms
+[INFO]  ScannerEngine: Load/download plugins
+[INFO]  ScannerEngine: Load/download plugins (done) | time=151ms
+[INFO]  ScannerEngine: Loaded core extensions: a3s, decisions, sca, cbom, architecture
+[INFO]  ScannerEngine: Load project settings for component key: 'titodoni_buzz'
+[INFO]  ScannerEngine: Load project settings for component key: 'titodoni_buzz' (done) | time=482ms
+[INFO]  ScannerEngine: Process project properties
+[INFO]  ScannerEngine: Project key: titodoni_buzz
+[INFO]  ScannerEngine: Base dir: /home/tito/tirion/.omega-state/targets/buzz
+[INFO]  ScannerEngine: Working dir: /home/tito/tirion/.omega-state/targets/buzz/.scannerwork
+[INFO]  ScannerEngine: Check ALM binding of project 'titodoni_buzz'
+[INFO]  ScannerEngine: Detected project binding: NOT_BOUND
+[INFO]  ScannerEngine: Check ALM binding of project 'titodoni_buzz' (done) | time=221ms
+[INFO]  ScannerEngine: Load branch configuration
+[INFO]  ScannerEngine: Load branch configuration (done) | time=2ms
+[INFO]  ScannerEngine: Create analysis
+[INFO]  ScannerEngine: Create analysis (done) | time=423ms
+[INFO]  ScannerEngine: Load quality profiles
+[INFO]  ScannerEngine: Load quality profiles (done) | time=483ms
+[INFO]  ScannerEngine: Load active rules
+[INFO]  ScannerEngine: Load active rules (done) | time=942ms
+[INFO]  ScannerEngine: Organization key: titodoni
+[INFO]  ScannerEngine: Preprocessing files...
+[INFO]  ScannerEngine: 2 languages detected in 157 preprocessed files (done) | time=415ms
+[INFO]  ScannerEngine: 0 files ignored because of inclusion/exclusion patterns
+[INFO]  ScannerEngine: 24 directories skipped because of exclusion patterns (content not counted)
+[INFO]  ScannerEngine: 0 files ignored because of scm ignore settings
+[INFO]  ScannerEngine: Update analysis
+[INFO]  ScannerEngine: Update analysis (done) | time=824ms
+[INFO]  ScannerEngine: Loading plugins for detected languages
+[INFO]  ScannerEngine: Load/download plugins
+[INFO]  ScannerEngine: Load/download plugins (done) | time=139ms
+[INFO]  ScannerEngine: Load project repositories
+[INFO]  ScannerEngine: Load project repositories (done) | time=282ms
+[INFO]  ScannerEngine: Indexing files...
+[INFO]  ScannerEngine: Project configuration:
+[INFO]  ScannerEngine:   Excluded sources: node_modules/**, .next/**, out/**, src-tauri/**, website/**, e2e/**, supabase/**, **/__tests__/**, **/*.test.ts, **/*.test.tsx, **/build-wrapper-dump.json
+[INFO]  ScannerEngine: 157 files indexed (done) | time=46ms
+[INFO]  ScannerEngine: Quality profile for css: Sonar way core
+[INFO]  ScannerEngine: Quality profile for ts: Sonar way core
+[INFO]  ScannerEngine: Dependency analysis skipped
+[INFO]  ScannerEngine: ------------- Run sensors on module buzz
+[INFO]  ScannerEngine: Load metrics repository
+[INFO]  ScannerEngine: Load metrics repository (done) | time=391ms
+[INFO]  ScannerEngine: Sensor cache enabled
+[INFO]  ScannerEngine: Load sensor cache
+[INFO]  ScannerEngine: Load sensor cache (1 MB) | time=2145ms
+[INFO]  ScannerEngine: Sensor IaC YAML File Type Classification Sensor [iac]
+[INFO]  ScannerEngine: Sensor IaC YAML File Type Classification Sensor [iac] (done) | time=16ms
+[INFO]  ScannerEngine: Sensor Scan Manifest Module Properties Collector [commona3scontextcollector]
+[INFO]  ScannerEngine: Sensor Scan Manifest Module Properties Collector [commona3scontextcollector] (done) | time=535ms
+[INFO]  ScannerEngine: Sensor JasminFileCollectorSensor [jasmin]
+[INFO]  ScannerEngine: Sensor JasminFileCollectorSensor [jasmin] (done) | time=2ms
+[INFO]  ScannerEngine: Sensor IaC hadolint report Sensor [iac]
+[INFO]  ScannerEngine: Sensor IaC hadolint report Sensor [iac] (done) | time=0ms
+[INFO]  ScannerEngine: Sensor Java Config Sensor [iac]
+[INFO]  ScannerEngine: There are no files to be analyzed for the Java language
+[INFO]  ScannerEngine: Sensor Java Config Sensor [iac] (done) | time=1ms
+[INFO]  ScannerEngine: Sensor IaC Docker Sensor [iac]
+[INFO]  ScannerEngine: There are no files to be analyzed for the Docker language
+[INFO]  ScannerEngine: Sensor IaC Docker Sensor [iac] (done) | time=6ms
+[INFO]  ScannerEngine: Sensor IaC GitHub Actions Sensor [iac]
+[INFO]  ScannerEngine: There are no files to be analyzed for the GitHub Actions language
+[INFO]  ScannerEngine: Sensor IaC GitHub Actions Sensor [iac] (done) | time=1ms
+[INFO]  ScannerEngine: Sensor IaC actionlint report Sensor [iac]
+[INFO]  ScannerEngine: Sensor IaC actionlint report Sensor [iac] (done) | time=0ms
+[INFO]  ScannerEngine: Sensor IaC Shell Sensor [iac]
+[INFO]  ScannerEngine: There are no files to be analyzed for the Shell language
+[INFO]  ScannerEngine: Sensor IaC Shell Sensor [iac] (done) | time=0ms
+[INFO]  ScannerEngine: Sensor IaC Docker Compose Sensor [iac]
+[INFO]  ScannerEngine: Sensor IaC Docker Compose Sensor [iac] (done) | time=0ms
+[INFO]  ScannerEngine: Sensor EnterpriseTextAndSecretsSensor [textenterprise]
+[INFO]  ScannerEngine: Available processors: 4
+[INFO]  ScannerEngine: Using 4 threads for analysis.
+[INFO]  ScannerEngine: The following rules are activated in the quality profile but will not raise any issue, because they are being rolled out progressively: secrets:S8135, secrets:S8136. You can enable it by setting: sonar.featureflag.cloud-security-enable-secrets-S8135, sonar.featureflag.cloud-security-enable-secrets-S8136 to true.
+[INFO]  ScannerEngine: The property "sonar.tests" is not set. To improve the analysis accuracy, we categorize a file as a test file if any of the following is true:
+  * The filename starts with "test"
+  * The filename contains "test." or "tests."
+  * Any directory in the file path is named: "doc", "docs", "test", "tests", "mock" or "mocks"
+  * Any directory in the file path has a name ending in "test" or "tests"
+
+[INFO]  ScannerEngine: Start fetching files for the text and secrets analysis
+[INFO]  ScannerEngine: Using Git CLI to retrieve dirty files
+[INFO]  ScannerEngine: Retrieving language associated files and files included via "sonar.text.inclusions" that are tracked by git
+[INFO]  ScannerEngine: Starting the text and secrets analysis
+[INFO]  ScannerEngine: 157 source files to be analyzed for the text and secrets analysis
+[INFO]  ScannerEngine: 157/157 source files have been analyzed for the text and secrets analysis
+[INFO]  ScannerEngine: Start fetching files for the binary file analysis
+[INFO]  ScannerEngine: There are no files to be analyzed for the binary file analysis
+[INFO]  ScannerEngine: Sensor EnterpriseTextAndSecretsSensor [textenterprise] (done) | time=2896ms
+[INFO]  ScannerEngine: ------------- Run sensors on project
+[INFO]  ScannerEngine: Sensor Scan Manifest A3S Context Collector [commona3scontextcollector]
+[INFO]  ScannerEngine: Sensor Scan Manifest A3S Context Collector [commona3scontextcollector] (done) | time=0ms
+[INFO]  ScannerEngine: Sensor Architecture JS/TS UDG cache [architecturejavascriptfrontend]
+[INFO]  ScannerEngine: Found 0 potential Udg file location(s) for "js" in "/home/tito/tirion/.omega-state/targets/buzz/.scannerwork"
+[INFO]  ScannerEngine: Found 0 potential Udg file location(s) for "ts" in "/home/tito/tirion/.omega-state/targets/buzz/.scannerwork"
+[INFO]  ScannerEngine: Architecture JS/TS UDG cache: 0 UDG(s) cached, 0 restored from the cache, 151 source file(s) without a UDG, 0 UDG(s) not attributable to a source file, 0 UDG(s) that could not be cached
+[INFO]  ScannerEngine: Sensor Architecture JS/TS UDG cache [architecturejavascriptfrontend] (done) | time=14ms
+[INFO]  ScannerEngine: Sensor JavaScript/TypeScript/CSS analysis [javascript]
+[INFO]  ScannerEngine: Detected os: Linux arch: amd64. Platform: LINUX_X64
+[INFO]  ScannerEngine: Deploy location /home/tito/.sonar/js/node-runtime/linux-x64, tagetRuntime: /home/tito/.sonar/js/node-runtime/linux-x64/node,  version: /home/tito/.sonar/js/node-runtime/linux-x64/version.txt
+[INFO]  ScannerEngine: Using embedded Node.js runtime.
+[INFO]  ScannerEngine: Using Node.js executable: '/home/tito/.sonar/js/node-runtime/linux-x64/node'.
+[INFO]  ScannerEngine: Memory configuration: OS (7841 MB), Node.js (2240 MB).
+[INFO]  ScannerEngine: gRPC analyze-project server listening on 127.0.0.1:37925
+[INFO]  ScannerEngine: Plugin version: [14.7.0.46738]
+[INFO]  ScannerEngine: Found 1 tsconfig.json file(s): [/home/tito/tirion/.omega-state/targets/buzz/tsconfig.json]
+[INFO]  ScannerEngine: 152 source files to be analyzed
+[INFO]  ScannerEngine: Creating TypeScript(6.0.3) program with configuration file /home/tito/tirion/.omega-state/targets/buzz/tsconfig.json [lib: lib.dom.d.ts, lib.dom.iterable.d.ts, lib.esnext.d.ts]
+[INFO]  ScannerEngine: Analyzing 151 file(s) from tsconfig /home/tito/tirion/.omega-state/targets/buzz/tsconfig.json (968 total files in program)
+[INFO]  ScannerEngine: 152/152 source files have been analyzed
+[INFO]  ScannerEngine: JasminAstConsumer done
+[INFO]  ScannerEngine: Hit the cache for 0 out of 151
+[INFO]  ScannerEngine: Miss the cache for 151 out of 151: ANALYSIS_MODE_INELIGIBLE [151/151]
+[INFO]  ScannerEngine: Sensor JavaScript/TypeScript/CSS analysis [javascript] (done) | time=29699ms
+[INFO]  ScannerEngine: Sensor IaC Project Sensor [iac]
+[INFO]  ScannerEngine: Sensor IaC Project Sensor [iac] (done) | time=3ms
+[INFO]  ScannerEngine: Sensor JsSecuritySensorV2 [jasmin]
+[INFO]  ScannerEngine: React render simulation time limit is set to 300 seconds
+[INFO]  ScannerEngine: 151 file(s) will be analysed by SonarJasmin.
+[INFO]  ScannerEngine: Analysis progress:   9% (15/151 files)
+[INFO]  ScannerEngine: Analysis progress:  19% (30/151 files)
+[INFO]  ScannerEngine: Analysis progress:  29% (45/151 files)
+[INFO]  ScannerEngine: Analysis progress:  39% (60/151 files)
+[INFO]  ScannerEngine: Analysis progress:  49% (75/151 files)
+[INFO]  ScannerEngine: Analysis progress:  59% (90/151 files)
+[INFO]  ScannerEngine: Analysis progress:  69% (105/151 files)
+[INFO]  ScannerEngine: Analysis progress:  79% (120/151 files)
+[INFO]  ScannerEngine: Analysis progress:  89% (135/151 files)
+[INFO]  ScannerEngine: Analysis progress:  99% (150/151 files)
+[INFO]  ScannerEngine: Sensor JsSecuritySensorV2 [jasmin] (done) | time=9482ms
+[INFO]  ScannerEngine: Sensor CveJsTsReachabilitySensor [cvereachability]
+[INFO]  ScannerEngine: Skipping CveJsTsReachabilitySensor: CVE reachability feature is not available.
+[INFO]  ScannerEngine: Sensor CveJsTsReachabilitySensor [cvereachability] (done) | time=1ms
+[INFO]  ScannerEngine: Sensor BOMSensor [bom]
+[INFO]  ScannerEngine: Skipping BOMSensor: CBOM generation is not available
+[INFO]  ScannerEngine: Sensor BOMSensor [bom] (done) | time=1ms
+[INFO]  ScannerEngine: Sensor TsArchitectureSensor [architecture]
+[INFO]  ScannerEngine: Architecture analysis is enabled.
+[INFO]  ScannerEngine: Found 1 potential Udg file location(s) for "ts" in "/home/tito/tirion/.omega-state/targets/buzz/.scannerwork"
+[INFO]  ScannerEngine: - /home/tito/tirion/.omega-state/targets/buzz/.scannerwork/architecture/ts
+[INFO]  ScannerEngine: * Protobuf reading starting | memory total=362 | free=246 | used=115 (MB)
+[INFO]  ScannerEngine: * Reading SonarArchitecture UDG data from "/home/tito/tirion/.omega-state/targets/buzz/.scannerwork/architecture/ts"
+[INFO]  ScannerEngine: * Files successfully loaded: "151" out of "151"
+[INFO]  ScannerEngine: * Purging externals (components not scanned) from graphs
+[INFO]  ScannerEngine: * Purging excluded nodes from graphs
+[INFO]  ScannerEngine: * Protobuf reading complete | memory total=362 | free=229 | used=132 (MB)
+[INFO]  ScannerEngine: * Build architecture.graph.ts.file_graph.default_perspective hierarchy graph complete (filtered=false) | memory total=362 | free=225 | used=136 (MB)
+[INFO]  ScannerEngine: No directives configured
+[INFO]  ScannerEngine: * No intended architecture defined or detected, using an empty model
+[INFO]  ScannerEngine: Boundary detection is disabled.
+[INFO]  ScannerEngine: Sensor TsArchitectureSensor [architecture] (done) | time=1334ms
+[INFO]  ScannerEngine: Sensor Architecture Agentic Analysis Context [architecture]
+[INFO]  ScannerEngine: Sensor Architecture Agentic Analysis Context [architecture] (done) | time=0ms
+[INFO]  ScannerEngine: Sensor Zero Coverage Sensor
+[INFO]  ScannerEngine: Sensor Zero Coverage Sensor (done) | time=62ms
+[INFO]  ScannerEngine: Sensor Architecture Telemetry [architecture]
+[INFO]  ScannerEngine: Sensor Architecture Telemetry [architecture] (done) | time=0ms
+[INFO]  ScannerEngine: Sensor Architecture Measures [architecture]
+[INFO]  ScannerEngine: Sensor Architecture Measures [architecture] (done) | time=3ms
+[INFO]  ScannerEngine: ------------- Gather SCA dependencies on project
+[INFO]  ScannerEngine: CPD Executor 12 files had no CPD blocks
+[INFO]  ScannerEngine: CPD Executor Calculating CPD for 140 files
+[INFO]  ScannerEngine: CPD Executor CPD calculation finished (done) | time=86ms
+[INFO]  ScannerEngine: SCM Publisher SCM provider for this project is: git
+[INFO]  ScannerEngine: SCM Publisher 152 source files to be analyzed
+[INFO]  ScannerEngine: SCM Publisher 145/152 source files have been analyzed (done) | time=1076ms
+[WARN]  ScannerEngine: Missing blame information for the following files:
+[WARN]  ScannerEngine:   * components/friends/BuddyPanels.tsx
+[WARN]  ScannerEngine:   * components/chat/ChatWindow.tsx
+[WARN]  ScannerEngine:   * components/friends/FriendListItem.tsx
+[WARN]  ScannerEngine:   * lib/realtime/presence.ts
+[WARN]  ScannerEngine:   * components/TitleBar.tsx
+[WARN]  ScannerEngine:   * components/Dialog.tsx
+[WARN]  ScannerEngine:   * lib/friends/profileMerge.ts
+[WARN]  ScannerEngine: This may lead to missing/broken features in SonarCloud
+[INFO]  ScannerEngine: SCM revision ID 'bef9e8ecf14b8c3ec65c3aa88fc8d84b41f3b1f6'
+[INFO]  ScannerEngine: Analysis report generated in 467ms, dir size=1 MB
+[INFO]  ScannerEngine: Analysis report compressed in 301ms, zip size=615 KB
+[INFO]  ScannerEngine: Analysis report uploaded in 1452ms
+[INFO]  ScannerEngine: ANALYSIS SUCCESSFUL, you can find the results at: https://sonarcloud.io/dashboard?id=titodoni_buzz
+[INFO]  ScannerEngine: Note that you will be able to access the updated dashboard once the server has processed the submitted analysis report
+[INFO]  ScannerEngine: More about the report processing at https://sonarcloud.io/api/ce/task?id=AaKZ3dBfshJW-WC6yHyw
+[INFO]  ScannerEngine: ------------- Upload SCA dependency files
+[INFO]  ScannerEngine: Successfully sent architecture data
+[INFO]  ScannerEngine: Sensor cache published successfully
+[INFO]  ScannerEngine: Analysis total time: 1:10.533 min
+[INFO]  ScannerEngine: SonarScanner Engine completed successfully
+
+--- stderr ---
+

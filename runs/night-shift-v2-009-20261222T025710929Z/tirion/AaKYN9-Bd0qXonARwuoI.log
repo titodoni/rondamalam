@@ -1,0 +1,51 @@
+command: tirion "--prompt" "Fix exactly one SonarQube issue in this repository.\n\nIssue key: AaKYN9-Bd0qXonARwuoI\nProject: titodoni_buzz\nRule: typescript:S6845\nSeverity: MAJOR\nType: CODE_SMELL\nFile: components/friends/FriendListItem.tsx\nLine: 47\nMessage: `tabIndex` should only be declared on interactive elements.\n\nConstraints:\n- Make the smallest safe change that resolves this issue.\n- Do not modify unrelated files or behavior.\n- Add or update unit tests covering the changed lines when practical so local checks, build, and SonarQube new-code coverage pass.\n- Do not commit, push, or create branches.\n- If the issue cannot be fixed safely, make no changes and explain why." "--cd" "/home/tito/tirion/.omega-state/targets/buzz" "--access" "workspace" "--prompt-permission-mode" "allow-and-record"
+exitCode: 0
+timedOut: false
+error: 
+--- stdout ---
+Fixed issue AaKYN9-Bd0qXonARwuoI (typescript:S6845) in `components/friends/FriendListItem.tsx`.
+
+What changed:
+- Removed `tabIndex={0}` from the non-interactive `<li>`.
+- Wrapped the row's content (presence dot + name/status) in a native `<button type="button">` styled to match the existing flex layout (`flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-left`), so the row remains keyboard-focusable and Enter still opens the chat via the existing bubbling `onKeyDown` handler on the `li`.
+- Kept `aria-label`, `onDoubleClick`, `onKeyDown`, and `onContextMenu` on the `li`, preserving the e2e selectors (`li[aria-label]` and dispatched `dblclick`) and the "Say hi" button as a sibling (no nested interactive elements).
+- Changed the inner content `<div>` to a `<span>` since `<button>` only allows phrasing content.
+- Added `components/friends/__tests__/FriendListItem.test.tsx` covering the changed markup (no `tabindex` attribute, native row button, preserved `aria-label`, and Say hi button).
+
+Verification: targeted tests (4 passed), full `npm test` (487 passed across 72 files), `tsc --noEmit`, and ESLint on both changed files all pass. No commit/branch created.
+
+--- stderr ---
+tirion: session sess_83e04a3f9d1e7a0a
+warning: Vortex unavailable: Vortex is not enabled for organization ‘titodoni’. Ask an administrator to enable it, or choose another organization · continuing without Vortex · check again with `tirion vortex status`
+tool: read_slice, components/friends/FriendListItem.tsx
+tool: glob, **/FriendListItem*
+tool: grep, tabIndex
+tool: grep, FriendListItem
+tool: glob, **/*FriendList*
+tool: glob, **/friends/*.test.*
+tool: shell, ls tests 2>/dev/null; ls __tests__ 2>/dev/null; find . -path ./node_modules -prune -o -name "*.test.*" -print | head -50; cat package.json
+tool: read_slice, components/friends/__tests__/BuddyPanels.test.tsx
+tool: read_slice, components/friends/FriendList.tsx
+tool: shell, grep -rn 'role="button"\|role="link"\|onKeyDown' --include="*.tsx" app components | head -40; cat sonar-project.properties; ls .scannerwork 2>/dev/null | head
+tool: shell, sed -n 420,470p components/BuddyList.tsx; sed -n 200,265p components/StatusSelector.tsx
+tool: shell, grep -rn "ym-row" app components --include="*.css" | head -20
+tool: shell, sed -n 105,145p app/globals.css
+tool: shell, grep -rn 'role=' --include="*.tsx" app components | head -60
+tool: shell, grep -rn "ym-row\|Say hi\|Press Enter to chat\|FriendListItem" e2e scripts --include="*.mjs" --include="*.ts" --include="*.js" 2>/dev/null | head -30; grep -rn "FriendListItem\|Say hi" --include="*.test.*" . --exclude-dir=node_modules | head
+tool: shell, ls .github/workflows; grep -rn "sonar" .github/workflows package.json scripts 2>/dev/null | head -20
+tool: shell, grep -rn "dblclick\|click\|aria-label\|ym-row\|buddy\|friend" e2e/two-user.mjs | head -40
+permission: webfetch, denied once: approval required but no permission prompt handler is available; network egress needs a posture stated up front — a bare `--allow-network` or `[permissions] unattended_network_consent` for any command, or, for a command that names its host, `--allow-network=<host>`, an `allow = ["Net(<host>)"]` rule or the shell sandbox `egress_allowed_host_patterns` setting; the permission was applied
+tool: webfetch, https://rules.sonarsource.com/typescript/RSPEC-6845/
+tool: webfetch, https://rules.sonarsource.com/typescript/RSPEC-6845/, denied: no up-front headless network posture was stated; use `--allow-network=rules.sonarsource.com`, a bare `--allow-network`, or `[permissions] unattended_network_consent` naming those hosts before the run if this egress is intended; capability=network target=domain:rules.sonarsource.com risk=medium
+tool: read_slice, components/PresenceDot.tsx
+tool: shell, grep -n -A12 "^button" node_modules/tailwindcss/preflight.css | head -40; grep -n "button" node_modules/tailwindcss/preflight.css | head -20
+tool: shell, cat vitest.config.ts; sed -n 1,60p components/friends/__tests__/BuddyPanels.test.tsx; sed -n 1,40p lib/friends/api.ts | head -60
+tool: apply_patch, components/friends/FriendListItem.tsx
+tool: read_slice, components/friends/FriendListItem.tsx
+tool: shell, cat lib/presence/state.ts | head -60; cat lib/status/sayHi.ts
+tool: shell, cat lib/status/upForChat.ts
+tool: write_file, components/friends/__tests__/FriendListItem.test.tsx
+tool: shell, npx vitest run components/friends/__tests__/FriendListItem.test.tsx components/friends/__tests__/BuddyPanels.test.tsx && npx tsc --noEmit && npx eslint components/friends/FriendListItem.tsx components/friends/__tests__/FriendListItem.test.tsx
+tool: shell, npm test 2>&1 | tail -15
+tirion: completed in 1m 27s, 28 tool calls, 1 denied, 5 files, auto, 760,355 input and 13,106 output tokens, session sess_83e04a3f9d1e7a0a
+

@@ -1,0 +1,28 @@
+command: tirion "--prompt" "Fix exactly one SonarQube issue in this repository.\n\nIssue key: AaKYN99Td0qXonARwunw\nProject: titodoni_buzz\nRule: typescript:S2871\nSeverity: CRITICAL\nType: BUG\nFile: lib/friends/profileMerge.ts\nLine: 19\nMessage: Provide a compare function that depends on \"String.localeCompare\", to reliably sort elements alphabetically.\n\nConstraints:\n- Make the smallest safe change that resolves this issue.\n- Do not modify unrelated files or behavior.\n- Add or update unit tests covering the changed lines when practical so local checks, build, and SonarQube new-code coverage pass.\n- Do not commit, push, or create branches.\n- If the issue cannot be fixed safely, make no changes and explain why." "--cd" "/home/tito/tirion/.omega-state/targets/buzz" "--access" "workspace" "--prompt-permission-mode" "allow-and-record"
+exitCode: 0
+timedOut: false
+error: 
+--- stdout ---
+Fixed SonarQube issue `AaKYN99Td0qXonARwunw` (typescript:S2871, CRITICAL BUG) in `lib/friends/profileMerge.ts:19`.
+
+**Change:** `[...new Set(ids)].sort()` → `[...new Set(ids)].sort((a, b) => a.localeCompare(b))`. The default sort uses UTF-16 code-unit order (not alphabetical), so ids like `é` or uppercase/lowercase mixes sorted incorrectly; `localeCompare` gives reliable alphabetical order. Since inputs are UUIDs in practice, no behavioral impact on real data.
+
+**Tests:** Added one test in `lib/friends/__tests__/profileMerge.test.ts` — `profileFilters(["Z", "é", "a"])` yields `a,é,Z` (locale order), which fails under the old code-unit sort and covers the changed line.
+
+**Verification:** `npx vitest run lib/friends/__tests__/profileMerge.test.ts` — 7/7 passed; `npx tsc --noEmit` — clean. No other files touched, nothing committed.
+
+--- stderr ---
+tirion: session sess_c2dedeca814ab7fc
+warning: Vortex unavailable: Vortex is not enabled for organization ‘titodoni’. Ask an administrator to enable it, or choose another organization · continuing without Vortex · check again with `tirion vortex status`
+tool: read_slice, lib/friends/profileMerge.ts
+tool: glob, lib/friends/*.test.*
+tool: grep, profileFilters
+tool: read_slice, lib/friends/__tests__/profileMerge.test.ts
+tool: apply_patch, lib/friends/profileMerge.ts
+tool: read_slice, lib/friends/__tests__/profileMerge.test.ts
+tool: apply_patch, lib/friends/__tests__/profileMerge.test.ts
+tool: shell, npx vitest run lib/friends/__tests__/profileMerge.test.ts 2>&1 | tail -20
+tool: shell, npx tsc --noEmit 2>&1 | head -10; echo "tsc exit: ${PIPESTATUS[0]}"
+tirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session
+tirion: completed in 33s, 9 tool calls, 2 files, auto, 132,930 input and 1,822 output tokens, session sess_c2dedeca814ab7fc
+
