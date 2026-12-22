@@ -1,6 +1,7 @@
 import { SAMPLE_MODE_NOTICE } from "./sonar.js";
 import { nowIso } from "./logging.js";
 import { getPressPhotoDataUri } from "./press-photo.js";
+import { runExecutable } from "./command.js";
 
 function escapeCell(value) {
   return String(value ?? "").replaceAll("|", String.raw`\|`).replaceAll("\r", "").replaceAll("\n", " ");
@@ -66,6 +67,7 @@ function normalizeMeta(result, meta = {}) {
     modelId: meta.modelId ?? result.modelId ?? null,
     generatedAt: result.generatedAt ?? meta.generatedAt ?? nowIso(),
     agentNote: typeof meta.agentNote === "string" ? meta.agentNote.trim() : "",
+    editorial: meta.editorial ?? result.editorial ?? null,
     recovery: meta.recovery ?? result.recovery ?? null,
     fixed: result.fixed ?? [],
     rejected: result.rejected ?? [],
@@ -258,47 +260,218 @@ function formatPressDateline(isoString) {
   return { dateText, timeUtc };
 }
 
+function repoDisplayName(projectKey) {
+  if (!projectKey || projectKey === "unknown") {
+    return "the repository";
+  }
+  const raw = String(projectKey).includes("_")
+    ? String(projectKey).split("_").slice(1).join("_")
+    : String(projectKey);
+  if (!raw) {
+    return String(projectKey);
+  }
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
+function summarizeDiffStats(diffText) {
+  if (!diffText) {
+    return null;
+  }
+  let added = 0;
+  let removed = 0;
+  let extraLines = 0;
+  for (const line of String(diffText).split("\n")) {
+    const extraMatch = /^\.\.\. \((\d+) more diff lines\)/.exec(line.trim());
+    if (extraMatch) {
+      extraLines += Number(extraMatch[1]);
+      continue;
+    }
+    if (line.startsWith("+++") || line.startsWith("---")) {
+      continue;
+    }
+    if (line.startsWith("+")) {
+      added += 1;
+    } else if (line.startsWith("-")) {
+      removed += 1;
+    }
+  }
+  return { added: added + extraLines, removed };
+}
+
+function humanizeMetric(metricKey) {
+  const map = {
+    new_coverage: "new-code test coverage",
+    new_duplicated_lines_density: "duplicated lines on new code",
+    new_reliability_rating: "new reliability rating",
+    new_security_rating: "new security rating",
+    new_maintainability_rating: "new maintainability rating",
+    new_security_hotspots_reviewed: "security hotspots reviewed"
+  };
+  return map[metricKey] ?? metricKey;
+}
+
+function areaFromFile(filePath) {
+  if (!filePath) return "Core";
+  const lower = String(filePath).toLowerCase();
+  if (lower.includes("chat")) return "Chat";
+  if (lower.includes("friend") || lower.includes("buddy")) return "Friends";
+  if (lower.includes("presence") || lower.includes("realtime")) return "Realtime Presence";
+  if (lower.includes("nudge")) return "Nudges";
+  if (lower.includes("crypto") || lower.includes("safety")) return "Encryption & Safety";
+  if (lower.includes("validation") || lower.includes("profile")) return "Profiles & Validation";
+  if (lower.includes("titlebar") || lower.includes("dialog")) return "Window UI";
+  if (lower.includes("supabase")) return "Backend / Supabase";
+  return "Codebase";
+}
+
+function buildNaturalStoryForChange(issue) {
+  if (issue.storyTitle && issue.storySummary) {
+    return { title: issue.storyTitle, bodyHtml: escapeHtml(issue.storySummary) };
+  }
+  const file = issue.file ?? "the codebase";
+  const fileHtml = `<code>${escapeHtml(file)}</code>`;
+  const msg = String(issue.message ?? "");
+  const diff = String(issue.diff ?? "");
+  const stats = summarizeDiffStats(diff);
+  const addedCount = stats?.added ?? 0;
+
+  if (issue.type === "BUILD_TASK") {
+    const cleanSubject = msg.replace(/^Build unit test suite for\s+/i, "").trim();
+    const title = cleanSubject
+      ? `Added unit tests for ${cleanSubject}`
+      : `Completed build task in ${file}`;
+    const lineNote = addedCount > 0 ? `Wrote ${addedCount} lines of automated tests in ${fileHtml}. ` : `Added ${fileHtml}. `;
+    return {
+      title,
+      bodyHtml: `${lineNote}All tests, typechecks, the Next.js build, and the SonarQube quality gate passed.`
+    };
+  }
+
+  if (/localeCompare/i.test(msg) || /localeCompare/i.test(diff)) {
+    const extractedHelper = /\+export function ([A-Za-z0-9_]+)/.exec(diff)?.[1];
+    const extra = extractedHelper
+      ? ` Also extracted a reusable <code>${escapeHtml(extractedHelper)}()</code> helper.`
+      : "";
+    return {
+      title: `Fixed unreliable sorting in ${areaFromFile(file)}`,
+      bodyHtml: `Replaced JavaScript's default <code>.sort()</code> with an explicit <code>localeCompare</code> comparator in ${fileHtml} so IDs and lists always sort the same way regardless of input order.${extra}`
+    };
+  }
+
+  if (/autoFocus/i.test(msg) || /-\s*autoFocus|autoFocus/i.test(diff)) {
+    const isButton = /<button/i.test(diff);
+    const isInput = /<input/i.test(diff);
+    const elem = isButton ? "the Close button" : isInput ? "a text input" : "an interactive element";
+    return {
+      title: `Stopped ${elem} from hijacking keyboard focus`,
+      bodyHtml: `Removed the <code>autoFocus</code> attribute from ${elem} in ${fileHtml} so opening the panel doesn't unexpectedly steal focus from keyboard and screen-reader users.`
+    };
+  }
+
+  if (/Promises must be awaited/i.test(msg) || /\.catch\(/i.test(diff)) {
+    const noteMatch = /setNote\("([^"]+)"\)/.exec(diff);
+    if (noteMatch) {
+      return {
+        title: `Added user-facing error handling when loading older messages fails`,
+        bodyHtml: `An async call in ${fileHtml} previously had no <code>.catch()</code> handler, so network failures went unnoticed. Added error handling so users now see <em>&ldquo;${escapeHtml(
+          noteMatch[1]
+        )}&rdquo;</em> instead of a silent failure.`
+      };
+    }
+    return {
+      title: `Handled an unhandled async promise in ${areaFromFile(file)}`,
+      bodyHtml: `Added proper async error handling in ${fileHtml} so rejected promises don't fail silently at runtime.`
+    };
+  }
+
+  if (/non-native interactive/i.test(msg) || /role="presentation"/i.test(diff)) {
+    const addedPresentation = /role="presentation"/i.test(diff);
+    return {
+      title: addedPresentation
+        ? `Fixed accessibility role on the draggable window title bar`
+        : `Improved accessibility markup in ${areaFromFile(file)}`,
+      bodyHtml: addedPresentation
+        ? `Added <code>role="presentation"</code> to the draggable title bar container in ${fileHtml} so screen readers don't misread the mouse-drag handle as a broken button.`
+        : `Updated interactive element markup in ${fileHtml} (${escapeHtml(msg)}).`
+    };
+  }
+
+  const diffNote = stats ? ` (+${stats.added} / -${stats.removed} lines)` : "";
+  return {
+    title: msg || `Updated ${file}`,
+    bodyHtml: `Updated ${fileHtml}${diffNote} to resolve: ${escapeHtml(msg)}. Passed local verification and the live SonarQube quality gate.`
+  };
+}
+
+function describeRejectionInPlainEnglish(issue) {
+  const file = issue.file ? `<code>${escapeHtml(issue.file)}</code>` : "the file";
+  const failing = Array.isArray(issue.gate?.conditions)
+    ? issue.gate.conditions.filter((c) => c && c.status && c.status !== "OK")
+    : [];
+  let cause = escapeHtml(issue.reason ?? "Verification failed.");
+  if (failing.length > 0) {
+    const readable = failing
+      .map((c) => `${humanizeMetric(c.metricKey)} was ${c.actualValue ?? "?"}% (needed ${c.errorThreshold ?? "80"}%)`)
+      .join("; ");
+    cause = `The attempted fix didn't pass SonarQube because ${escapeHtml(readable)}.`;
+  } else if (String(issue.reason ?? "").toLowerCase().includes("fetch failed")) {
+    cause = "SonarCloud was temporarily unreachable, so no edit was kept.";
+  }
+  const revertNote = issue.reverted ? ` ${file} was automatically rolled back and left untouched.` : "";
+  return `${cause}${revertNote}`;
+}
+
 function buildLeadStory(ctx) {
-  const fixWord = ctx.fixed.length === 1 ? "Fix" : "Fixes";
-  const revWord = ctx.rejected.length === 1 ? "Patch" : "Patches";
+  if (ctx.editorial?.headline && ctx.editorial?.deck) {
+    return {
+      headline: ctx.editorial.headline,
+      deck: ctx.editorial.deck,
+      forecast: ctx.editorial.forecast ?? (ctx.fixed.length > 0 ? "Gate Clear" : "All Quiet")
+    };
+  }
+  const appName = repoDisplayName(ctx.projectKey);
+  const changeWord = ctx.fixed.length === 1 ? "Change" : "Changes";
+  const revertWord = ctx.rejected.length === 1 ? "Attempt" : "Attempts";
+  const firstFile = ctx.fixed[0]?.file ? ` starting with ${ctx.fixed[0].file}` : "";
+
   if (ctx.error) {
     return {
-      headline: "Live SonarQube Wire Interrupted; Shift Escalated to Morning Desk",
-      deck: `Triage encountered an upstream API failure (${ctx.error}) before automated patching could proceed.`,
+      headline: `${appName} Left Untouched Overnight After SonarQube Connection Error`,
+      deck: `Could not fetch open issues for ${appName} (${ctx.error}), so no files were modified.`,
       forecast: "Wire Outage"
     };
   }
   if (ctx.fixed.length > 0 && ctx.rejected.length > 0) {
     return {
-      headline: `Night Crew Lands ${ctx.fixed.length} Gate-Verified ${fixWord}; ${ctx.rejected.length} Unsafe ${revWord} Pulled Before Print`,
-      deck: `Autonomous Omega agents dispatched Tirion across ${ctx.issues.length} ranked findings, keeping only edits cleared by local checks and the SonarQube quality gate.`,
+      headline: `${appName} Morning Update: ${ctx.fixed.length} ${changeWord} Landed, ${ctx.rejected.length} ${revertWord} Safely Rolled Back`,
+      deck: `Verified improvements were kept in ${appName} after passing tests and SonarQube; edits that missed quality thresholds were undone cleanly.`,
       forecast: "Gate Clear"
     };
   }
   if (ctx.fixed.length > 0) {
     return {
-      headline: `Clean Sweep Overnight: ${ctx.fixed.length} SonarQube ${fixWord} Verified Under Passing Quality Gate`,
-      deck: `Every safe finding assigned to Tirion passed local verification and quality gate inspection without a single rollback.`,
+      headline: `${appName} Morning Update: ${ctx.fixed.length} Verified ${changeWord} Ready for Review`,
+      deck: `Overnight work landed cleanly in ${appName}${firstFile}, clearing local tests, build checks, and the live SonarQube quality gate.`,
       forecast: "Gate Clear"
     };
   }
   if (ctx.rejected.length > 0) {
     return {
-      headline: `Quality Gate Holds the Line: ${ctx.rejected.length} Candidate ${revWord} Reverted to Clean Snapshot`,
-      deck: `Verification guards caught failing checks on every attempted edit and restored the repository untouched.`,
+      headline: `${appName} Held Clean Overnight: ${ctx.rejected.length} Unverified ${revertWord} Reverted`,
+      deck: `Every attempted edit failed checks or the SonarQube quality gate, so ${appName} was restored untouched.`,
       forecast: "Gate Guarded"
     };
   }
   if (ctx.issues.length === 0) {
     return {
-      headline: "Quiet Watch on the Main Branch: Zero Open SonarQube Findings Overnight",
-      deck: "The Triage agent polled the project ledger and confirmed a clean bill of health with no actionable defects.",
+      headline: `Quiet Watch on the Main Branch: ${appName} Has Zero Open Findings`,
+      deck: `Nothing needed fixing in ${appName} overnight — the repository is clean.`,
       forecast: "All Quiet"
     };
   }
   return {
-    headline: `Night Watch Defers ${ctx.humanAttention.length + ctx.memorySkipped.length} Flagged Findings to Morning Engineers`,
-    deck: "Open findings were either security-gated for human review or skipped via cross-shift Omega memory recall.",
+    headline: `${appName} Unchanged Overnight: ${ctx.humanAttention.length + ctx.memorySkipped.length} Items Deferred`,
+    deck: `Remaining findings in ${appName} either require human review or were already checked on unchanged files.`,
     forecast: "Desk Review"
   };
 }
@@ -307,6 +480,8 @@ function renderClippingDiffHtml(diffText) {
   if (!diffText) {
     return "";
   }
+  const stats = summarizeDiffStats(diffText);
+  const statsLabel = stats ? ` (+${stats.added} / -${stats.removed} lines)` : "";
   const lines = String(diffText)
     .split("\n")
     .map((line) => {
@@ -323,44 +498,52 @@ function renderClippingDiffHtml(diffText) {
       return `<span class="${cls}">${escapeHtml(line)}</span>`;
     })
     .join("");
-  return `<figure class="patch-clipping"><figcaption>Teletype Patch Clipping (Unified Diff)</figcaption><pre><code>${lines}</code></pre></figure>`;
+  return `<details class="patch-clipping"><summary>Inspect code diff${escapeHtml(statsLabel)}</summary><pre><code>${lines}</code></pre></details>`;
 }
 
-function renderFixedDispatchesHtml(fixed) {
+function renderFixedDispatchesHtml(fixed, editorial = null) {
   if (fixed.length === 0) {
-    return `<p class="empty-note">No automated patches went to press during this watch.</p>`;
+    return `<p class="empty-note">No files were modified during this shift.</p>`;
   }
   return fixed
-    .map((issue, idx) => {
+    .map((issue) => {
       const timing = formatDuration(issue.durationMs);
+      const edStory = editorial?.stories?.[issue.key] ?? null;
+      const area = edStory?.area || areaFromFile(issue.file);
+      const story = edStory?.headline && edStory?.summary
+        ? { title: edStory.headline, bodyHtml: escapeHtml(edStory.summary) }
+        : buildNaturalStoryForChange(issue);
+      const shiftTag = issue.shiftNumber ? `Shift ${issue.shiftNumber} · ` : "";
       return `<article class="story">
-  <div class="ink-stamp">Dispatch No. ${idx + 1} — ${escapeHtml(issue.severity)} ${escapeHtml(issue.type)} — Gate ${escapeHtml(
-        issue.gate?.status ?? "OK"
-      )}</div>
-  <h3 class="story-head">${escapeHtml(issue.key)}: ${escapeHtml(issue.message)}</h3>
-  <p class="story-byline">Filed at <code>${escapeHtml(issueLocation(issue))}</code> — Rule <code>${escapeHtml(issue.rule)}</code>${
-        timing ? ` — Desk time ${escapeHtml(timing)}` : ""
+  <div class="ink-stamp">${escapeHtml(shiftTag)}${escapeHtml(area)} · Verified &amp; Kept</div>
+  <h3 class="story-head">${escapeHtml(story.title)}</h3>
+  <p class="story-byline"><code>${escapeHtml(issueLocation(issue))}</code>${
+        timing ? ` · ${escapeHtml(timing)}` : ""
       }</p>
-  <p class="story-body">${escapeHtml(issue.gate?.reason ?? "Verified against local checks and SonarQube quality gate.")}</p>
+  <p class="story-body">${story.bodyHtml}</p>
   ${renderClippingDiffHtml(issue.diff)}
 </article>`;
     })
     .join("\n");
 }
 
-function renderRetractionsHtml(rejected) {
+function renderRetractionsHtml(rejected, editorial = null) {
   if (rejected.length === 0) {
-    return `<p class="empty-note">No retractions or snapshot rollbacks were required on this watch.</p>`;
+    return `<p class="empty-note">Nothing had to be rolled back — every change attempted in this edition passed.</p>`;
   }
   return rejected
     .map((issue) => {
       const failingConds = formatFailingConditions(issue.gate?.conditions);
+      const edRoll = editorial?.rollbacks?.[issue.key] ?? null;
+      const shiftTag = issue.shiftNumber ? `Shift ${issue.shiftNumber} · ` : "";
       return `<article class="brief">
-  <div class="brief-stamp">${issue.reverted ? "Pulled &amp; Reverted" : "Rejected"} — ${escapeHtml(issue.key)}</div>
-  <h4 class="brief-head"><code>${escapeHtml(issue.rule)}</code> at <code>${escapeHtml(issueLocation(issue))}</code></h4>
-  <p class="brief-body">${escapeHtml(issue.message)}</p>
-  <p class="brief-reason"><strong>Desk Ruling:</strong> ${escapeHtml(issue.reason ?? "Verification failed.")}</p>
-  ${failingConds ? `<p class="brief-conds"><strong>Gate Metrics:</strong> <code>${escapeHtml(failingConds)}</code></p>` : ""}
+  <div class="brief-stamp">${escapeHtml(shiftTag)}${issue.reverted ? "Left Untouched (Rolled Back)" : "Rejected"}</div>
+  <h4 class="brief-head">${edRoll?.headline ? escapeHtml(edRoll.headline) : `<code>${escapeHtml(issueLocation(issue))}</code>`}</h4>
+  <p class="brief-body">${
+    edRoll?.summary ? escapeHtml(edRoll.summary) : describeRejectionInPlainEnglish(issue)
+  }</p>
+  ${edRoll?.headline ? `<p class="brief-conds">File: <code>${escapeHtml(issueLocation(issue))}</code></p>` : ""}
+  ${failingConds ? `<p class="brief-conds"><strong>Gate detail:</strong> <code>${escapeHtml(failingConds)}</code></p>` : ""}
 </article>`;
     })
     .join("\n");
@@ -374,32 +557,30 @@ function renderMemoryMorgueHtml(memorySkipped) {
     .map(
       (issue) => `<article class="brief">
   <div class="brief-stamp">OMEGA MEMORY SKIP — ${escapeHtml(issue.key)}</div>
-  <h4 class="brief-head"><code>${escapeHtml(issue.rule)}</code> at <code>${escapeHtml(issueLocation(issue))}</code></h4>
-  <p class="brief-reason">Unchanged file fingerprint (<code>${escapeHtml(
-    String(issue.fileSha256 ?? "").slice(0, 12)
-  )}</code>) already failed in edition <code>${escapeHtml(issue.priorRunId ?? "prior-run")}</code> (${escapeHtml(
-        issue.reason ?? "prior failure"
-      )}).</p>
+  <h4 class="brief-head"><code>${escapeHtml(issueLocation(issue))}</code></h4>
+  <p class="brief-reason">Skipped because this file hasn&apos;t changed since shift <code>${escapeHtml(
+    issue.priorRunId ?? "prior-run"
+  )}</code> (${escapeHtml(issue.reason ?? "already processed")}).</p>
 </article>`
     )
     .join("\n");
   return `<section class="sidebar-block">
-  <h2 class="section-rubric">From the Morgue (Memory Wire)</h2>
+  <h2 class="section-rubric">Skipped (Already Handled Earlier)</h2>
   ${items}
 </section>`;
 }
 
 function renderHumanBlotterHtml(humanAttention) {
   if (humanAttention.length === 0) {
-    return `<p class="empty-note">No security or manual findings held at the morning desk.</p>`;
+    return `<p class="empty-note">No security issues or manual blockers are waiting on you this morning.</p>`;
   }
   return humanAttention
     .map(
       (issue) => `<article class="brief">
-  <div class="brief-stamp">Hold for Engineer — ${escapeHtml(issue.severity)} / ${escapeHtml(issue.type)}</div>
-  <h4 class="brief-head">${escapeHtml(issue.key)} at <code>${escapeHtml(issueLocation(issue))}</code></h4>
+  <div class="brief-stamp">Needs Your Review — ${escapeHtml(issue.severity)} ${escapeHtml(issue.type)}</div>
+  <h4 class="brief-head"><code>${escapeHtml(issueLocation(issue))}</code></h4>
   <p class="brief-body">${escapeHtml(issue.message)}</p>
-  <p class="brief-reason"><strong>Held because:</strong> ${escapeHtml(
+  <p class="brief-reason"><strong>Why it was held:</strong> ${escapeHtml(
     issue.reason ?? issue.unsafeReason ?? "Requires human review."
   )}</p>
 </article>`
@@ -409,11 +590,39 @@ function renderHumanBlotterHtml(humanAttention) {
 
 export function buildMorningNewspaperHtml(result, meta = {}) {
   const ctx = { ...normalizeMeta(result, meta), error: result.error ?? null };
+  const appName = repoDisplayName(ctx.projectKey);
   const projectUrl = sonarProjectLink(ctx.hostUrl, ctx.projectKey);
   const lead = buildLeadStory(ctx);
   const { dateText, timeUtc } = formatPressDateline(ctx.generatedAt);
-  const modeEdition = ctx.mode === "live" ? "Live SonarQube Wire" : "Sample Proxy Wire";
+  const modeEdition = ctx.mode === "live" ? "Live SonarQube" : "Sample Mode";
   const pressPhotoUri = getPressPhotoDataUri();
+  const editionScope = typeof meta.editionScope === "string" && meta.editionScope.trim() ? meta.editionScope.trim() : null;
+  const fixedTests = ctx.fixed.filter((i) => i.type === "BUILD_TASK").length;
+  const fixedBugs = ctx.fixed.filter((i) => i.type === "BUG").length;
+  const fixedCleanups = ctx.fixed.length - fixedTests - fixedBugs;
+  const breakdownParts = [];
+  if (fixedTests > 0) breakdownParts.push(`${fixedTests} new test ${fixedTests === 1 ? "suite" : "suites"}`);
+  if (fixedBugs > 0) breakdownParts.push(`${fixedBugs} bug ${fixedBugs === 1 ? "fix" : "fixes"}`);
+  if (fixedCleanups > 0) breakdownParts.push(`${fixedCleanups} code/accessibility ${fixedCleanups === 1 ? "cleanup" : "cleanups"}`);
+  const breakdownText = breakdownParts.length > 0 ? ` (${breakdownParts.join(", ")})` : "";
+  const touchedFiles = [...new Set(ctx.fixed.map((i) => i.file).filter(Boolean))];
+  const touchedFilesPreview =
+    touchedFiles.length > 0
+      ? touchedFiles
+          .slice(0, 4)
+          .map((f) => `<code>${escapeHtml(f)}</code>`)
+          .join(", ") + (touchedFiles.length > 4 ? `, and ${touchedFiles.length - 4} more` : "")
+      : "";
+  const morningActionText =
+    ctx.humanAttention.length > 0
+      ? `There ${ctx.humanAttention.length === 1 ? "is" : "are"} ${ctx.humanAttention.length} flagged ${
+          ctx.humanAttention.length === 1 ? "item" : "items"
+        } waiting for your review in the right column before merging.`
+      : ctx.fixed.length > 0
+        ? `No urgent blockers are waiting on you. All ${ctx.fixed.length} kept ${
+            ctx.fixed.length === 1 ? "change is" : "changes are"
+          } already verified by tests, build, and SonarQube — review the diffs below when you're ready to commit.`
+        : `Nothing was modified in ${escapeHtml(appName)}, so your working tree is clean.`;
   const rows = ctx.issues
     .map(
       (issue) => `<tr>
@@ -608,9 +817,13 @@ export function buildMorningNewspaperHtml(result, meta = {}) {
     margin: 8px 0 2px; border: 1px solid var(--rule-dark); background: var(--newsprint-shade);
     padding: 6px 8px; break-inside: avoid;
   }
-  .patch-clipping figcaption {
-    font-family: var(--font-sans); font-size: 0.69rem; font-weight: 700;
-    border-bottom: 1px solid var(--rule-dark); padding-bottom: 3px; margin-bottom: 5px;
+  .patch-clipping summary {
+    font-family: var(--font-sans); font-size: 0.72rem; font-weight: 700;
+    cursor: pointer; list-style: disclosure-closed; user-select: none;
+  }
+  .patch-clipping[open] summary {
+    border-bottom: 1px solid var(--rule-dark); padding-bottom: 4px; margin-bottom: 6px;
+    list-style: disclosure-open;
   }
   .patch-clipping pre { margin: 0; overflow-x: auto; font-family: var(--font-mono); font-size: 0.72rem; line-height: 1.32; }
   .patch-clipping span { display: block; white-space: pre-wrap; word-break: break-word; }
@@ -697,23 +910,23 @@ export function buildMorningNewspaperHtml(result, meta = {}) {
       <div class="flag-center">
         <h1 class="flag-title">The Night Shift Gazette</h1>
         <div class="flag-ornament">— ◆ —</div>
-        <p class="flag-sub">Autonomous Overnight SonarQube Triage, Tirion Patching &amp; Quality Gate Broadsheet</p>
+        <p class="flag-sub">Morning Codebase Briefing for ${escapeHtml(appName)} — What Changed While You Slept</p>
       </div>
       <div class="ear-box">
         <span class="ear-motto">Morning Edition</span>
-        <div>Project: ${
+        <div>Repo: ${
           projectUrl
             ? `<a href="${escapeHtml(projectUrl)}"><code>${escapeHtml(ctx.projectKey)}</code></a>`
             : `<code>${escapeHtml(ctx.projectKey)}</code>`
         }</div>
-        <div>Run: <code>${escapeHtml(ctx.runId)}</code></div>
+        <div>${editionScope ? escapeHtml(editionScope) : `Run: <code>${escapeHtml(ctx.runId)}</code>`}</div>
       </div>
     </header>
 
     <div class="folio-bar">
-      <span>VOL. I — OVERNIGHT WATCH</span>
-      <span class="folio-center">${escapeHtml(dateText)} — Press Time ${escapeHtml(timeUtc)}</span>
-      <span class="folio-right">PRICE: ZERO DOWNTIME</span>
+      <span>${escapeHtml(appName.toUpperCase())} MORNING BRIEFING</span>
+      <span class="folio-center">${escapeHtml(dateText)} — ${escapeHtml(timeUtc)}</span>
+      <span class="folio-right">${ctx.fixed.length} KEPT · ${ctx.rejected.length} REVERTED</span>
     </div>
 
     <section class="banner">
@@ -723,40 +936,51 @@ export function buildMorningNewspaperHtml(result, meta = {}) {
 
     <div class="front-grid">
       <section class="col-lead">
-        <h3 class="column-head">Overnight Desk Dispatch</h3>
+        <h3 class="column-head">What Happened to ${escapeHtml(appName)} Overnight</h3>
         <div class="byline-box">
-          <span class="byline-author">By OMEGA NIGHT CREW</span>
-          <span class="byline-credit">Special to The Night Shift Gazette${
-            ctx.modelId ? ` (${escapeHtml(ctx.modelId)})` : ""
-          }</span>
+          <span class="byline-author">${escapeHtml(ctx.editorial?.byline || "Written by Tirion Morning Editor")}</span>
+          <span class="byline-credit">${editionScope ? escapeHtml(editionScope) : `Edition ${escapeHtml(ctx.runId)}`}</span>
         </div>
-        <p class="wire-copy dropcap">SONARQUBE WIRE — While the engineering floor slept, the three-agent Omega workflow polled <code>${escapeHtml(
-          ctx.projectKey
-        )}</code> across <code>${escapeHtml(ctx.workspaceRoot)}</code> and ranked ${
-          ctx.issues.length
-        } open ${ctx.issues.length === 1 ? "finding" : "findings"} by severity before handing safe defects to headless Tirion.</p>
-        <p class="wire-copy">Every candidate patch was required to clear both local test checks and a fresh SonarQube quality gate inspection. Passing changes were retained on disk (${
-          ctx.fixed.length
-        } kept); any edit that broke tests or tripped a gate threshold was automatically rolled back from its pre-edit workspace snapshot (${
-          ctx.rejected.length
-        } reverted).</p>
+        ${
+          Array.isArray(ctx.editorial?.leadParagraphs) && ctx.editorial.leadParagraphs.length > 0
+            ? ctx.editorial.leadParagraphs
+                .map(
+                  (para, idx) =>
+                    `<p class="wire-copy${idx === 0 ? " dropcap" : ""}">${escapeHtml(para)}</p>`
+                )
+                .join("\n        ")
+            : ctx.fixed.length > 0
+              ? `<p class="wire-copy dropcap">While you were away, ${ctx.fixed.length} verified ${
+                  ctx.fixed.length === 1 ? "change landed" : "changes landed"
+                } in <strong>${escapeHtml(appName)}</strong>${escapeHtml(breakdownText)}. Updated files include ${touchedFilesPreview}. Every kept change passed local tests, the build, and a live SonarQube quality gate check.</p>`
+              : `<p class="wire-copy dropcap">While you were away, <strong>${escapeHtml(
+                  appName
+                )}</strong> was scanned for open bugs and backlog tasks, and no files were changed on disk.</p>`
+        }
+        ${
+          !(Array.isArray(ctx.editorial?.leadParagraphs) && ctx.editorial.leadParagraphs.length > 0) && ctx.rejected.length > 0
+            ? `<p class="wire-copy"><strong>What stayed untouched:</strong> ${ctx.rejected.length} other ${
+                ctx.rejected.length === 1 ? "attempt" : "attempts"
+              } did not clear verification or SonarQube quality checks, so ${
+                ctx.rejected.length === 1 ? "that file was" : "those files were"
+              } automatically restored to their exact original state.</p>`
+            : ""
+        }
         ${
           ctx.recovery
-            ? `<p class="wire-copy"><strong>PRESS INTERRUPTION &amp; RESUME —</strong> Mid-shift process halt detected; Omega resumed execution${
+            ? `<p class="wire-copy"><strong>Crash recovery:</strong> The shift was interrupted mid-run and resumed${
                 ctx.recovery.lastResumedAt ? ` at <code>${escapeHtml(ctx.recovery.lastResumedAt.slice(11, 19))} UTC</code>` : ""
-              } from its saved checkpoint without repeating completed steps${
+              } from its last checkpoint without repeating triage${
                 ctx.recovery.recoveredIssues?.length > 0
-                  ? ` and restored interrupted snapshot(s) for <code>${escapeHtml(ctx.recovery.recoveredIssues.join(", "))}</code>`
+                  ? `, restoring the interrupted snapshot for <code>${escapeHtml(ctx.recovery.recoveredIssues.join(", "))}</code>`
                   : ""
               }.</p>`
             : ""
         }
         ${
-          ctx.memorySkipped.length > 0
-            ? `<p class="wire-copy">Cross-shift Omega memory matched ${ctx.memorySkipped.length} unchanged file ${
-                ctx.memorySkipped.length === 1 ? "fingerprint" : "fingerprints"
-              } from earlier shifts, sparing redundant Tirion runs.</p>`
-            : ""
+          ctx.editorial?.morningAction
+            ? `<p class="wire-copy"><strong>What to do this morning:</strong> ${escapeHtml(ctx.editorial.morningAction)}</p>`
+            : `<p class="wire-copy"><strong>What to do this morning:</strong> ${morningActionText}</p>`
         }
         ${
           ctx.agentNote && !ctx.agentNote.includes("# Morning SonarQube Fix Report")
@@ -764,55 +988,64 @@ export function buildMorningNewspaperHtml(result, meta = {}) {
             : ""
         }
 
-        <aside class="box-score" aria-label="Overnight Wire Box Score">
-          <h4 class="box-score-title">Overnight Wire Box Score</h4>
-          <div class="score-row"><span>Verified &amp; Kept</span><span class="score-val">${ctx.fixed.length}</span></div>
-          <div class="score-row"><span>Pulled &amp; Reverted</span><span class="score-val">${ctx.rejected.length}</span></div>
-          <div class="score-row"><span>Omega Memory Skips</span><span class="score-val">${ctx.memorySkipped.length}</span></div>
-          <div class="score-row"><span>Held for Human Desk</span><span class="score-val">${ctx.humanAttention.length}</span></div>
-          <div class="score-row"><span>Total Ranked on Wire</span><span class="score-val">${ctx.issues.length}</span></div>
+        <aside class="box-score" aria-label="${escapeHtml(appName)} Overnight Scoreboard">
+          <h4 class="box-score-title">${escapeHtml(appName)} Overnight Summary</h4>
+          <div class="score-row"><span>Changes Kept in ${escapeHtml(appName)}</span><span class="score-val">${ctx.fixed.length}</span></div>
+          <div class="score-row"><span>Rolled Back (Untouched)</span><span class="score-val">${ctx.rejected.length}</span></div>
+          <div class="score-row"><span>Skipped (Already Checked)</span><span class="score-val">${ctx.memorySkipped.length}</span></div>
+          <div class="score-row"><span>Needs Your Review</span><span class="score-val">${ctx.humanAttention.length}</span></div>
+          <div class="score-row"><span>Open Backlog / Issues</span><span class="score-val">${ctx.issues.length}</span></div>
         </aside>
       </section>
 
       <section class="col-center">
         <figure class="lead-photo">
           <div class="photo-plate">
-            <img src="${pressPhotoUri}" alt="Black-and-white press photograph of an unmanned 3 AM rotary newspaper pressroom and code teletype terminal" />
+            <img src="${pressPhotoUri}" alt="Black-and-white press photograph of an overnight newsroom" />
           </div>
-          <div class="photo-credit">Wire Photo — Omega Night Rotary Press</div>
-          <figcaption class="photo-cutline"><strong>3:00 A.M. ON THE AUTOMATED WIRE —</strong> Unmanned teletype and rotary press monitors log SonarQube quality-gate verdicts on <code>${escapeHtml(
-            ctx.projectKey
-          )}</code> (${escapeHtml(timeUtc)}) as headless Tirion workers test candidate patches before morning handover.</figcaption>
+          <div class="photo-credit">${escapeHtml(appName)} — Overnight Codebase Edition</div>
+          <figcaption class="photo-cutline"><strong>OVERNIGHT IN ${escapeHtml(appName.toUpperCase())} —</strong> ${
+            ctx.fixed.length > 0
+              ? `${ctx.fixed.length} verified ${ctx.fixed.length === 1 ? "change" : "changes"} kept${
+                  ctx.rejected.length > 0 ? ` and ${ctx.rejected.length} rolled back cleanly` : ""
+                } as of ${escapeHtml(timeUtc)}. Click any change below to expand its code diff.`
+              : `Repository checked at ${escapeHtml(timeUtc)} with no unverified changes left on disk.`
+          }</figcaption>
         </figure>
 
-        <h2 class="section-rubric">Verified Patches Sent to Press</h2>
-        ${renderFixedDispatchesHtml(ctx.fixed)}
+        <h2 class="section-rubric">What Changed in ${escapeHtml(appName)}</h2>
+        ${renderFixedDispatchesHtml(ctx.fixed, ctx.editorial)}
       </section>
 
       <aside class="col-right">
         <section class="sidebar-block">
-          <h2 class="section-rubric">Retractions &amp; Rollbacks</h2>
-          ${renderRetractionsHtml(ctx.rejected)}
+          <h2 class="section-rubric">Left Untouched (Rolled Back)</h2>
+          ${renderRetractionsHtml(ctx.rejected, ctx.editorial)}
         </section>
 
         ${renderMemoryMorgueHtml(ctx.memorySkipped)}
 
         <section class="sidebar-block">
-          <h2 class="section-rubric">Morning Engineer Blotter</h2>
+          <h2 class="section-rubric">Waiting for Your Review</h2>
           ${renderHumanBlotterHtml(ctx.humanAttention)}
         </section>
       </aside>
     </div>
 
     <section class="ledger-section">
-      <h2 class="section-rubric">Classifieds — Complete SonarQube Triage Ledger</h2>
+      <h2 class="section-rubric">Still Open in ${escapeHtml(appName)} (${ctx.issues.length} ${
+        ctx.issues.length === 1 ? "item" : "items"
+      })</h2>
       ${
         ctx.issues.length === 0
-          ? `<p class="empty-note">No open findings were returned on the SonarQube wire for this edition.</p>`
-          : `<table>
-        <thead><tr><th>#</th><th>Issue</th><th>Severity</th><th>Type</th><th>Routing</th><th>Location</th><th>Rule</th><th>Notice</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>`
+          ? `<p class="empty-note">Zero open issues left in ${escapeHtml(appName)}.</p>`
+          : `<details class="patch-clipping">
+        <summary>View remaining open backlog &amp; SonarQube items (${ctx.issues.length})</summary>
+        <table>
+          <thead><tr><th>#</th><th>ID</th><th>Severity</th><th>Type</th><th>Mode</th><th>File</th><th>Rule</th><th>Description</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </details>`
       }
     </section>
 
@@ -925,4 +1158,107 @@ export function buildSoakSummaryMarkdown(summary) {
     );
   }
   return `${lines.join("\n")}\n`;
+}
+
+export function buildEditorialPrompt(result, meta = {}) {
+  const ctx = normalizeMeta(result, meta);
+  const appName = repoDisplayName(ctx.projectKey);
+  const keptPayload = ctx.fixed.map((i) => ({
+    key: i.key,
+    file: i.file,
+    type: i.type,
+    severity: i.severity,
+    message: i.message,
+    diff: String(i.diff ?? "").slice(0, 700)
+  }));
+  const revertedPayload = ctx.rejected.map((i) => ({
+    key: i.key,
+    file: i.file,
+    type: i.type,
+    message: i.message,
+    reason: i.reason,
+    failingConditions: formatFailingConditions(i.gate?.conditions)
+  }));
+
+  return [
+    `You are the morning newspaper editor writing a clear, natural-language morning briefing for the developer of the "${appName}" app (${ctx.projectKey}).`,
+    `Write ABOUT WHAT ACTUALLY HAPPENED TO THE ${appName.toUpperCase()} APP AND CODEBASE last night — NOT about the Night Shift automation system.`,
+    `Do NOT use robotic SonarQube rule text or fake teletype/newsroom jargon. Write like a smart, helpful senior engineer leaving a morning briefing note in newspaper style.`,
+    `Explain in plain English what changed in ${appName}, why it matters to users or developers, what was left untouched (rolled back) and why, and what (if anything) the developer needs to do this morning.`,
+    ``,
+    `Return ONLY valid JSON (no markdown fences, no commentary) matching this exact schema:`,
+    `{`,
+    `  "headline": "Crisp, natural front-page headline about what happened in ${appName} overnight",`,
+    `  "deck": "1-2 sentence plain-English summary of the real impact on ${appName}",`,
+    `  "byline": "Written by Tirion Morning Editor",`,
+    `  "leadParagraphs": ["Paragraph 1 telling the developer what actually changed in ${appName} last night.", "Paragraph 2 summarizing what stayed untouched or any notable highlights."],`,
+    `  "morningAction": "1-2 clear sentences telling the developer what they need to do this morning.",`,
+    `  "stories": {`,
+    `    "<issueKey>": { "area": "Short app area like Chat, Friends, Nudges, Encryption, Window UI", "headline": "Plain-English headline of what changed", "summary": "2-3 natural sentences explaining what the bug/gap was and what actually changed in ${appName}." }`,
+    `  },`,
+    `  "rollbacks": {`,
+    `    "<issueKey>": { "headline": "Plain-English headline of what stayed untouched", "summary": "1-2 natural sentences explaining why it was safely rolled back." }`,
+    `  }`,
+    `}`,
+    ``,
+    `Overnight changes kept in ${appName} (${keptPayload.length}):`,
+    JSON.stringify(keptPayload, null, 2),
+    ``,
+    `Attempts rolled back / left untouched (${revertedPayload.length}):`,
+    JSON.stringify(revertedPayload, null, 2)
+  ].join("\n");
+}
+
+function parseEditorialJson(rawText) {
+  if (!rawText || typeof rawText !== "string") {
+    return null;
+  }
+  const trimmed = rawText.trim();
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(trimmed);
+  const candidate = fenced ? fenced[1].trim() : trimmed;
+  const start = candidate.indexOf("{");
+  const end = candidate.lastIndexOf("}");
+  if (start === -1 || end === -1 || end <= start) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(candidate.slice(start, end + 1));
+    if (parsed && typeof parsed === "object" && typeof parsed.headline === "string") {
+      return parsed;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export async function generateTirionEditorial({
+  result,
+  meta = {},
+  config = {},
+  workspaceRoot,
+  execRunner = runExecutable
+}) {
+  const prompt = buildEditorialPrompt(result, meta);
+  const command = config.tirionCommand || "tirion";
+  const args = [
+    "--prompt",
+    prompt,
+    "--cd",
+    workspaceRoot || process.cwd(),
+    "--access",
+    config.tirionAccess || "workspace",
+    "--prompt-permission-mode",
+    config.tirionPermissionMode || "allow-and-record"
+  ];
+  const res = await execRunner({
+    command,
+    args,
+    cwd: workspaceRoot || process.cwd(),
+    timeoutMs: Math.min(config.tirionTimeoutMs ?? 120_000, 120_000)
+  });
+  if (!res.ok) {
+    return null;
+  }
+  return parseEditorialJson(res.stdout);
 }

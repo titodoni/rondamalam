@@ -1,0 +1,19 @@
+{
+  "headline": "Safety Numbers Get Their First Real Test Suite: Buzz's Identity-Verification Code Is Now Locked In",
+  "deck": "Overnight, Buzz gained a unit test suite for the Safety Number feature — the 30-digit code friends compare to detect eavesdroppers. No production code was touched, and nothing had to be rolled back.",
+  "byline": "Written by Tirion Morning Editor",
+  "leadParagraphs": [
+    "The only change to land in Buzz last night is a brand-new test file, lib/crypto/__tests__/safetyNumber.test.ts, covering the Safety Number generator in lib/crypto/safetyNumber.ts. The Safety Number is the anti-man-in-the-middle check at the heart of Buzz's trust model: both friends derive the same 30 digits (shown as six groups of five) purely from their two public keys, and if the numbers differ when compared out loud, someone is sitting in between. Until now that logic had no tests at all; six new test cases exercise it against real libsodium keypairs, verifying the digit format, symmetry (calling safetyNumber(a, b) gives the same result as (b, a)), determinism, uniqueness across distinct key pairs, and rejection of malformed or wrong-length keys with the expected 'Invalid key' error.",
+    "Nothing else in the codebase was modified — no app features, no UI, no dependencies changed, and no work was attempted and rolled back. The night was purely about hardening confidence in existing behavior rather than changing it. That means there is zero regression risk to users this morning: chat, friends, nudges, and the window UI are all exactly as they were yesterday.",
+    ""
+  ],
+  "morningAction": "Run the test suite (npm test, or target the new file with vitest) to confirm the Safety Number tests pass in your environment. Beyond that, nothing needs attention — the change is additive only.",
+  "stories": {
+    "BUILD-002": {
+      "area": "Encryption",
+      "headline": "Safety Number generation — the code friends compare to catch a middleman — now has a real test suite",
+      "summary": "The Safety Number is what lets two Buzz friends verify no one intercepted their encrypted chat: both sides compute identical 30 digits from their public keys, and mismatched digits mean a middleman. The logic existed in lib/crypto/safetyNumber.ts (fixed key ordering so caller order doesn't matter, a domain-labeled hash, and grouping into six 5-digit chunks) but had no test coverage. The new suite uses real libsodium keypairs — the same base64url encoding the app stores — to pin down the format, symmetry, determinism, distinct-pair uniqueness, and the 'Invalid key' error path for malformed or wrong-length keys."
+    }
+  },
+  "rollbacks": {}
+}

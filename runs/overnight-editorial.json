@@ -1,0 +1,71 @@
+{
+  "headline": "Quieter Alerts, Safer Sorting and a Fuller Test Net for Buzz",
+  "deck": "Overnight work tightened friend-list and presence handling, fixed a swallowed error when loading older chat messages, toned down modal focus jumps, and added three new unit-test suites — while three riskier edits were held back.",
+  "byline": "Written by Tirion Morning Editor",
+  "leadParagraphs": [
+    "Last night's pass over Buzz was mostly about small correctness and accessibility fixes plus new test coverage. Friend IDs are now sorted consistently everywhere they are grouped into batches or used as a change key, so profile fetches and per-friend presence channels stay stable no matter what order the friend list arrives in. Loading earlier messages in a chat now shows a friendly \"Couldn't load earlier messages. Try again.\" note if the request rejects, instead of failing silently. In the friends panels, the auto-focused name field and Close button no longer steal focus when the panel opens, and the draggable window title bar is marked as presentation so assistive tech doesn't mistake it for an interactive control. On top of that, three new Vitest suites now lock in behavior for profile and message validation rules, plain-text conversation copy/formatting, and the Nudge localStorage store adapters.",
+    "Three proposed changes were deliberately left out of this morning's build: the dialog and friend-list-item accessibility tweaks, plus the promise-handling fix in the friends API. The first two were rolled back because the SonarQube quality gate failed on new-code coverage (0% against an 80% threshold) — the changes themselves looked reasonable, but they shipped without tests. The friends API promise fix couldn't be safely validated because the pre-fix analysis couldn't be fetched, so it stayed untouched rather than being applied blind."
+  ],
+  "morningAction": "Nothing is required to ship what landed — the new test suites and fixes are in place and the build is clean. If you want the three held-back accessibility and promise-handling fixes, add tests for the dialog, friend list item and friends API paths so the coverage gate passes, then re-run those changes.",
+  "stories": {
+    "BUILD-003": {
+      "area": "Chat",
+      "headline": "New tests guard plain-text conversation copy and formatting",
+      "summary": "Buzz can format a conversation as plain text and copy it to the clipboard, but nothing was checking that output. A new unit-test suite now covers how message and system entries are rendered into text and how the copy helper behaves, so regressions in shared conversation text will be caught early."
+    },
+    "AaKYN99Td0qXonARwunw": {
+      "area": "Friends",
+      "headline": "Friend profile batches now sort with a proper locale-aware comparator",
+      "summary": "Profile lookups split friend IDs into Realtime `in` filters and relied on the default sort, which compares characters by code point. Switching to `localeCompare` makes the ordering consistent and predictable, so the same set of friends always produces the same filters."
+    },
+    "AaKYN991d0qXonARwuoE": {
+      "area": "Presence",
+      "headline": "Friend presence channels use a stable, locale-sorted list key",
+      "summary": "Presence subscriptions key off the friend list, and the old key was built with a plain sort that could reorder differently from other code paths. The list key is now a dedicated `friendIdsKey` helper using `localeCompare`, so the same friends produce the same key and existing channels are not reopened or flickered offline."
+    },
+    "BUILD-001": {
+      "area": "Validation",
+      "headline": "Profile and message validation rules now have unit tests",
+      "summary": "Buzz enforces limits on display names, statuses, now-playing text, message bodies, passwords, emails and avatars. A new test suite exercises all of those validators and constants, giving confidence that future tweaks to signup or profile editing won't loosen or break the rules by accident."
+    },
+    "AaKYN9-Id0qXonARwuoJ": {
+      "area": "Chat",
+      "headline": "Failed earlier-message loads now tell you instead of failing silently",
+      "summary": "When loading older chat history rejected, the spinner stopped but the user saw no explanation. A catch handler now sets the same friendly \"Couldn't load earlier messages. Try again.\" note used for unsuccessful responses, so a network or history error is visible and recoverable."
+    },
+    "AaKYN99-d0qXonARwuoG": {
+      "area": "Friends",
+      "headline": "Friend panel name field no longer grabs focus on open",
+      "summary": "The name input in the friend panel auto-focused itself every time it rendered, which could yank focus away from whatever the user was doing and hurt keyboard and screen-reader navigation. The `autoFocus` attribute has been removed."
+    },
+    "AaKauuexOd6xvA3GVR5b": {
+      "area": "Friends",
+      "headline": "Friend panel Close button no longer steals focus",
+      "summary": "The Close button in the same friends panel also auto-focused, causing focus jumps when the panel opened. Removing `autoFocus` keeps the panel's focus behavior predictable for keyboard users."
+    },
+    "AaKYN9-Qd0qXonARwuoK": {
+      "area": "Window UI",
+      "headline": "Title bar marked as presentational for assistive tech",
+      "summary": "The custom window title bar is a plain div that handles dragging and double-click maximize, which made it look like a non-native interactive control to accessibility tools. It now carries `role=\"presentation\"` so it is treated as decoration rather than a widget, while dragging and maximize still work as before."
+    },
+    "BUILD-004": {
+      "area": "Nudges",
+      "headline": "Nudge storage adapters now covered by tests",
+      "summary": "Nudges persist cooldowns, sent logs, recent nudges and chat-seen timestamps in localStorage. A new suite with a fake storage object now verifies those read/write helpers along with cooldown expiry logic, so future changes to Nudge storage won't quietly corrupt saved state."
+    }
+  },
+  "rollbacks": {
+    "AaKYN9-Rd0qXonARwuoM": {
+      "headline": "Dialog accessibility tweak left untouched",
+      "summary": "The proposed non-native-interactive fix for the dialog component was rolled back because the SonarQube quality gate failed: the change had 0% new-code coverage against an 80% threshold. It can be re-applied once tests cover it."
+    },
+    "AaKYN9-Bd0qXonARwuoI": {
+      "headline": "Friend list item tabIndex change left untouched",
+      "summary": "The `tabIndex` cleanup on the friend list item was also rolled back for the same coverage gate failure (0% new-code coverage, 80% required). Adding a small test for that component would unblock it."
+    },
+    "AaKYN99Vd0qXonARwunx": {
+      "headline": "Friends API promise-handling fix left untouched",
+      "summary": "This promise fix was not applied because the pre-fix SonarQube analysis couldn't be fetched, so the change couldn't be validated safely. It remains queued for a later run."
+    }
+  }
+}

@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildEditorialPrompt,
   buildMorningNewspaperHtml,
   buildMorningReport,
   buildSoakSummaryMarkdown,
   buildWebhookDigest,
   deliverWebhookDigest,
   escapeHtml,
-  formatFailingConditions
+  formatFailingConditions,
+  generateTirionEditorial
 } from "../src/report.js";
 import { buildUnifiedDiffSnippet } from "../src/snapshot.js";
 
@@ -221,4 +223,67 @@ test("buildUnifiedDiffSnippet and buildSoakSummaryMarkdown summarize changes and
   });
   assert.match(soakMd, /6\.00h \(target 6\.0h\)/);
   assert.match(soakMd, /3 fixed, 1 rejected & reverted, 1 skipped via Omega memory/);
+});
+
+test("generateTirionEditorial and natural newspaper rendering cover Tirion editorial and fallback stories", async () => {
+  const prompt = buildEditorialPrompt(SAMPLE_RESULT, { workspaceRoot: "/repo" });
+  assert.match(prompt, /Rondamalam/i);
+  assert.match(prompt, /ISS-1/);
+
+  const editorial = await generateTirionEditorial({
+    result: SAMPLE_RESULT,
+    workspaceRoot: "/repo",
+    execRunner: async () => ({
+      ok: true,
+      stdout: '```json\n{"headline":"Rondamalam Regex Tightened","deck":"One regex fix landed cleanly.","byline":"Written by Tirion Morning Editor","leadParagraphs":["First paragraph.","Second paragraph."],"morningAction":"Ready to review.","stories":{"ISS-1":{"area":"Config","headline":"Simplified config regex","summary":"Removed backtracking risk."}},"rollbacks":{"ISS-2":{"headline":"Duplicated helper reverted","summary":"Rolled back cleanly."}}}\n```'
+    })
+  });
+  assert.equal(editorial.headline, "Rondamalam Regex Tightened");
+
+  const failedEditorial = await generateTirionEditorial({
+    result: SAMPLE_RESULT,
+    workspaceRoot: "/repo",
+    execRunner: async () => ({ ok: false, stdout: "" })
+  });
+  assert.equal(failedEditorial, null);
+
+  const badJsonEditorial = await generateTirionEditorial({
+    result: SAMPLE_RESULT,
+    workspaceRoot: "/repo",
+    execRunner: async () => ({ ok: true, stdout: "not valid json" })
+  });
+  assert.equal(badJsonEditorial, null);
+
+  const editorialHtml = buildMorningNewspaperHtml(SAMPLE_RESULT, {
+    workspaceRoot: "/repo",
+    editionScope: "6.25h overnight run",
+    editorial
+  });
+  assert.match(editorialHtml, /Rondamalam Regex Tightened/);
+  assert.match(editorialHtml, /Simplified config regex/);
+  assert.match(editorialHtml, /Duplicated helper reverted/);
+
+  const fallbackHtml = buildMorningNewspaperHtml({
+    runId: "fallback-1",
+    mode: "live",
+    projectKey: "titodoni_buzz",
+    fixed: [
+      { key: "B1", type: "BUILD_TASK", file: "lib/chat/__tests__/copy.test.ts", message: "Build unit test suite for chat copy", diff: "+a\n+b" },
+      { key: "F1", type: "BUG", file: "lib/friends/profileMerge.ts", message: "Use String.localeCompare", diff: "+export function friendIdsKey() {}\n+.sort((a,b)=>a.localeCompare(b))" },
+      { key: "F2", type: "CODE_SMELL", file: "components/friends/BuddyPanels.tsx", message: "Remove autoFocus", diff: "-autoFocus\n<button>" },
+      { key: "F3", type: "BUG", file: "components/chat/ChatWindow.tsx", message: "Promises must be awaited", diff: '+.catch(() => { setNote("Couldn\'t load earlier messages."); })' },
+      { key: "F4", type: "CODE_SMELL", file: "components/TitleBar.tsx", message: "Avoid non-native interactive elements", diff: '+role="presentation"' }
+    ],
+    rejected: [
+      { key: "R1", file: "lib/friends/api.ts", message: "Promises must be awaited", reason: "fetch failed", reverted: true }
+    ],
+    memorySkipped: [],
+    humanAttention: [],
+    issues: []
+  });
+  assert.match(fallbackHtml, /Added unit tests for chat copy/);
+  assert.match(fallbackHtml, /Fixed unreliable sorting in Friends/);
+  assert.match(fallbackHtml, /hijacking keyboard focus/);
+  assert.match(fallbackHtml, /Added user-facing error handling/);
+  assert.match(fallbackHtml, /draggable window title bar/);
 });

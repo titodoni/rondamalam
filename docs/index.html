@@ -3,23 +3,328 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Omega Night Shift — Morning Reports</title>
+<title>Ronda Malam — Autonomous Overnight Engineering Dashboard</title>
 <style>
-  body { font-family: Georgia, "Times New Roman", serif; max-width: 720px; margin: 3rem auto; padding: 0 1rem; color: #111; background: #f3efe6; line-height: 1.5; }
-  h1 { font-size: 2rem; border-bottom: 3px double #111; padding-bottom: .4rem; }
-  ul { list-style: square; }
-  a { color: #111; }
-  .meta { color: #555; font-size: .9rem; }
+  :root {
+    --bg: #0c0f14;
+    --panel: #131822;
+    --panel-2: #19202e;
+    --border: #263042;
+    --text: #e9eef7;
+    --muted: #9aa7bd;
+    --accent: #f5c451;
+    --ok: #34d399;
+    --ok-bg: rgba(52, 211, 153, 0.12);
+    --warn: #f87171;
+    --warn-bg: rgba(248, 113, 113, 0.12);
+    --blue: #60a5fa;
+    --blue-bg: rgba(96, 165, 250, 0.12);
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --serif: Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: var(--sans); line-height: 1.5;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 56px; }
+
+  /* Header */
+  .topbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+    padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 22px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .moon {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, #f5c451, #d97706); color: #111;
+    display: grid; place-items: center; font-weight: 900; font-size: 1.15rem;
+  }
+  .brand h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
+  .brand p { margin: 0; font-size: 0.84rem; color: var(--muted); }
+  .nav-links { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); text-decoration: none; background: var(--panel-2); }
+  .btn-primary { background: var(--accent); color: #111; border-color: var(--accent); }
+  .btn-primary:hover { background: #ffd26a; border-color: #ffd26a; color: #111; }
+
+  /* Hero Morning Briefing */
+  .hero {
+    background: linear-gradient(180deg, rgba(245, 196, 81, 0.06), rgba(19, 24, 34, 0.9));
+    border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px; margin-bottom: 20px;
+  }
+  .hero-kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--accent); margin-bottom: 8px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
+  .hero h2 { margin: 0 0 8px; font-family: var(--serif); font-size: clamp(1.45rem, 2.6vw, 2rem); line-height: 1.18; }
+  .hero-deck { margin: 0 0 12px; color: #cbd5e1; font-size: 0.97rem; max-width: 900px; }
+  .hero-action {
+    margin: 0; padding: 10px 14px; border-left: 3px solid var(--ok);
+    background: rgba(52, 211, 153, 0.08); border-radius: 0 8px 8px 0;
+    font-size: 0.88rem; color: #d1fae5;
+  }
+
+  /* KPI Grid */
+  .kpis {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px;
+    margin-bottom: 22px;
+  }
+  .kpi {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+  }
+  .kpi-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi-val { font-size: 1.75rem; font-weight: 800; margin: 4px 0 2px; font-family: var(--mono); }
+  .kpi-sub { font-size: 0.78rem; color: var(--muted); }
+  .c-ok { color: var(--ok); }
+  .c-warn { color: var(--warn); }
+  .c-blue { color: var(--blue); }
+  .c-accent { color: var(--accent); }
+
+  /* Architecture Pipeline */
+  .pipeline {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 18px; margin-bottom: 24px;
+  }
+  .section-title {
+    margin: 0 0 12px; font-size: 0.92rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+  }
+  .steps {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;
+  }
+  .step {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+  }
+  .step-tag { font-family: var(--mono); font-size: 0.74rem; color: var(--accent); font-weight: 700; }
+  .step h3 { margin: 4px 0; font-size: 0.98rem; }
+  .step p { margin: 0; font-size: 0.82rem; color: var(--muted); }
+
+  /* Timeline & Filters */
+  .toolbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    margin-bottom: 14px;
+  }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--muted); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  }
+  .pill.active, .pill:hover { color: var(--text); border-color: var(--accent); background: var(--panel-2); }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    display: flex; flex-direction: column; gap: 8px; transition: border-color 0.15s;
+  }
+  .card:hover { border-color: #3b4a66; }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 9px; border-radius: 999px; font-size: 0.73rem; font-weight: 700; font-family: var(--mono);
+  }
+  .b-ok { background: var(--ok-bg); color: var(--ok); }
+  .b-warn { background: var(--warn-bg); color: var(--warn); }
+  .b-blue { background: var(--blue-bg); color: var(--blue); }
+  .card-meta { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); }
+  .card h3 { margin: 0; font-size: 1rem; line-height: 1.3; }
+  .card-file { font-family: var(--mono); font-size: 0.78rem; color: var(--accent); word-break: break-all; }
+  .card p { margin: 0; font-size: 0.85rem; color: #cbd5e1; }
+  .card-foot {
+    margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; color: var(--muted);
+  }
+
+  /* Newspaper Preview Modal / Drawer */
+  .editions {
+    margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px;
+  }
+  .edition-card {
+    background: #f3efe6; color: #111; border-radius: 12px; padding: 18px 20px;
+    border: 2px solid #111; font-family: var(--serif);
+  }
+  .edition-card h3 { margin: 0 0 6px; font-size: 1.2rem; }
+  .edition-card p { margin: 0 0 12px; font-size: 0.88rem; color: #333; }
+  .edition-card a {
+    display: inline-block; padding: 7px 13px; background: #111; color: #f3efe6;
+    font-family: var(--sans); font-size: 0.82rem; font-weight: 700; border-radius: 6px;
+  }
+
+  footer {
+    margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+    font-size: 0.8rem; color: var(--muted);
+  }
 </style>
 </head>
 <body>
-<h1>The Night Shift Gazette</h1>
-<p class="meta">Omega Night Shift — crash-safe SonarQube triage &rarr; Tirion fix &rarr; morning handover.</p>
-<ul>
-  <li><a href="newspaper.html">Morning newspaper — 6.25h soak final edition (Shift 12: built BUILD-004, gate passed)</a></li>
-  <li><a href="pull-the-plug-newspaper.html">Morning newspaper — pull-the-plug crash-resume run (built BUILD-002 after Ctrl+C, gate passed)</a></li>
-  <li><a href="https://github.com/titodoni/rondamalam">GitHub repository</a></li>
-  <li><a href="https://github.com/titodoni/rondamalam/tree/main/runs">6.25h unattended run logs (runs/)</a></li>
-</ul>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="moon">☾</div>
+      <div>
+        <h1>Ronda Malam <span style="font-weight:400;color:var(--muted)">/ Omega Night Shift</span></h1>
+        <p>Autonomous overnight engineering for <code>titodoni_buzz</code> · Built with Omega + Tirion + SonarCloud</p>
+      </div>
+    </div>
+    <nav class="nav-links">
+      <a class="btn btn-primary" href="newspaper.html">Read Morning Newspaper</a>
+      <a class="btn" href="pull-the-plug-newspaper.html">Crash-Recovery Edition</a>
+      <a class="btn" href="https://sonarcloud.io/project/overview?id=titodoni_rondamalam" target="_blank" rel="noreferrer">SonarCloud Gate</a>
+      <a class="btn" href="https://github.com/titodoni/rondamalam" target="_blank" rel="noreferrer">GitHub Repo</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div class="hero-kicker"><span class="dot"></span> Tirion Morning Briefing · Target Repo: Buzz (titodoni_buzz)</div>
+    <h2 id="hero-headline"></h2>
+    <p class="hero-deck" id="hero-deck"></p>
+    <p class="hero-action"><strong>Morning action:</strong> <span id="hero-action"></span></p>
+  </section>
+
+  <section class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">Unattended Soak</div>
+      <div class="kpi-val c-accent">6.25h</div>
+      <div class="kpi-sub">12 / 12 shifts succeeded</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Changes Kept in Buzz</div>
+      <div class="kpi-val c-ok">9</div>
+      <div class="kpi-sub">Passed tests, build &amp; SonarQube</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Safely Rolled Back</div>
+      <div class="kpi-val c-warn">3</div>
+      <div class="kpi-sub">0 broken files left on disk</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Omega Memory Skips</div>
+      <div class="kpi-val c-blue">41</div>
+      <div class="kpi-sub">Zero repeated work across shifts</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Pull-the-Plug Test</div>
+      <div class="kpi-val c-ok">PASS</div>
+      <div class="kpi-sub">Ctrl+C → resume skipped Triage</div>
+    </div>
+  </section>
+
+  <section class="pipeline">
+    <h2 class="section-title">How Ronda Malam Works Overnight</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-tag">AGENT 1 · OMEGA TRIAGE</div>
+        <h3>Fetch &amp; Rank Work</h3>
+        <p>Polls live SonarCloud issues + <code>night-shift-backlog.json</code>, ranks by severity, holds risky security items for humans, and saves a crash-safe checkpoint.</p>
+      </div>
+      <div class="step">
+        <div class="step-tag">AGENT 2 · FIXER + TIRION</div>
+        <h3>Build, Fix &amp; Gate</h3>
+        <p>Snapshots Buzz, invokes headless <code>tirion --prompt</code>, runs Vitest + TypeScript + Next.js build + live SonarQube scan, keeps only passing edits, and records outcomes in Omega memory.</p>
+      </div>
+      <div class="step">
+        <div class="step-tag">AGENT 3 · TIRION REPORTER</div>
+        <h3>Publish Morning Newspaper</h3>
+        <p>Calls Tirion to write a plain-English morning briefing about what changed in Buzz, renders the printable B&amp;W broadsheet, and sends the handover digest.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="toolbar">
+      <h2 class="section-title" style="margin:0">Overnight Activity on Buzz (12 Shifts + Crash-Recovery Proof)</h2>
+      <div class="filters" id="filters">
+        <button class="pill active" data-filter="all">All (13)</button>
+        <button class="pill" data-filter="kept">Kept in Buzz (10)</button>
+        <button class="pill" data-filter="reverted">Rolled Back (3)</button>
+        <button class="pill" data-filter="crash">Crash Recovery (1)</button>
+      </div>
+    </div>
+    <div class="grid" id="shift-grid"></div>
+  </section>
+
+  <section class="editions">
+    <div class="edition-card">
+      <h3>The Night Shift Gazette — Full 6.25h Edition</h3>
+      <p>Printable B&amp;W morning newspaper written by Tirion covering all 9 changes kept in Buzz, the 3 rolled-back attempts, and collapsible code diffs.</p>
+      <a href="newspaper.html">Open Broadsheet Newspaper →</a>
+    </div>
+    <div class="edition-card">
+      <h3>The Night Shift Gazette — Pull-the-Plug Edition</h3>
+      <p>Live crash-recovery edition: killed with Ctrl+C after Triage while building <code>BUILD-002</code> Safety Number tests, resumed cleanly without repeating Triage.</p>
+      <a href="pull-the-plug-newspaper.html">Open Crash-Recovery Edition →</a>
+    </div>
+  </section>
+
+  <footer>
+    <span>Ronda Malam (Omega Night Shift) · MIT Open Source</span>
+    <span><a href="https://github.com/titodoni/rondamalam/blob/main/runs/soak-summary.md" target="_blank" rel="noreferrer">Raw 6.25h Soak Summary</a> · <a href="https://github.com/titodoni/rondamalam/tree/main/runs" target="_blank" rel="noreferrer">All Run Logs</a></span>
+  </footer>
+</div>
+
+<script>
+const DATA = {"headline":"Quieter Alerts, Safer Sorting and a Fuller Test Net for Buzz","deck":"Overnight work tightened friend-list and presence handling, fixed a swallowed error when loading older chat messages, toned down modal focus jumps, and added three new unit-test suites — while three riskier edits were held back.","morningAction":"Nothing is required to ship what landed — the new test suites and fixes are in place and the build is clean. If you want the three held-back accessibility and promise-handling fixes, add tests for the dialog, friend list item and friends API paths so the coverage gate passes, then re-run those changes.","totals":{"hours":"6.25h","shifts":12,"kept":9,"reverted":3,"memorySkipped":41,"crashRecovered":1},"shifts":[{"shift":"Shift 1","runId":"night-shift-v2-001-20261221T223154317Z","status":"kept","crashRecovered":false,"startedAt":"2026-12-21T22:31:54.317Z","finishedAt":"2026-12-21T22:37:11.603Z","durationSec":315,"key":"BUILD-003","file":"lib/chat/__tests__/copy.test.ts","area":"Chat","headline":"New tests guard plain-text conversation copy and formatting","summary":"Buzz can format a conversation as plain text and copy it to the clipboard, but nothing was checking that output. A new unit-test suite now covers how message and system entries are rendered into text and how the copy helper behaves, so regressions in shared conversation text will be caught early.","memorySkipped":0,"gateStatus":"OK","newspaperUrl":"newspaper.html"},{"shift":"Shift 2","runId":"night-shift-v2-002-20261221T230711663Z","status":"kept","crashRecovered":false,"startedAt":"2026-12-21T23:07:11.664Z","finishedAt":"2026-12-21T23:09:41.243Z","durationSec":148,"key":"AaKYN99Td0qXonARwunw","file":"lib/friends/profileMerge.ts","area":"Friends","headline":"Friend profile batches now sort with a proper locale-aware comparator","summary":"Profile lookups split friend IDs into Realtime `in` filters and relied on the default sort, which compares characters by code point. Switching to `localeCompare` makes the ordering consistent and predictable, so the same set of friends always produces the same filters.","memorySkipped":2,"gateStatus":"OK","newspaperUrl":"newspaper.html"},{"shift":"Shift 3","runId":"night-shift-v2-003-20261221T233941262Z","status":"kept","crashRecovered":false,"startedAt":"2026-12-21T23:39:41.262Z","finishedAt":"2026-12-21T23:42:33.458Z","durationSec":170,"key":"AaKYN991d0qXonARwuoE","file":"lib/realtime/presence.ts","area":"Presence","headline":"Friend presence channels use a stable, locale-sorted list key","summary":"Presence subscriptions key off the friend list, and the old key was built with a plain sort that could reorder differently from other code paths. The list key is now a dedicated `friendIdsKey` helper using `localeCompare`, so the same friends produce the same key and existing channels are not reopened or flickered offline.","memorySkipped":2,"gateStatus":"OK","newspaperUrl":"newspaper.html"},{"shift":"Shift 4","runId":"night-shift-v2-004-20261222T001233523Z","status":"kept","crashRecovered":false,"startedAt":"2026-12-22T00:12:33.523Z","finishedAt":"2026-12-22T00:15:43.188Z","durationSec":187,"key":"BUILD-001","file":"lib/validation/__tests__/profile.test.ts","area":"Validation","headline":"Profile and message validation rules now have unit tests","summary":"Buzz enforces limits on display names, statuses, now-playing text, message bodies, passwords, emails and avatars. A new test suite exercises all of those validators and constants, giving confidence that future tweaks to signup or profile editing won't loosen or break the rules by accident.","memorySkipped":2,"gateStatus":"OK","newspaperUrl":"newspaper.html"},{"shift":"Shift 5","runId":"night-shift-v2-005-20261222T004543283Z","status":"kept","crashRecovered":false,"startedAt":"2026-12-22T00:45:43.283Z","finishedAt":"2026-12-22T00:48:11.767Z","durationSec":147,"key":"AaKYN9-Id0qXonARwuoJ","file":"components/chat/ChatWindow.tsx","area":"Chat","headline":"Failed earlier-message loads now tell you instead of failing silently","summary":"When loading older chat history rejected, the spinner stopped but the user saw no explanation. A catch handler now sets the same friendly \"Couldn't load earlier messages. Try again.\" note used for unsuccessful responses, so a network or history error is visible and recoverable.","memorySkipped":3,"gateStatus":"OK","newspaperUrl":"newspaper.html"},{"shift":"Shift 6","runId":"night-shift-v2-006-20261222T011811846Z","status":"reverted","crashRecovered":false,"startedAt":"2026-12-22T01:18:11.847Z","finishedAt":"2026-12-22T01:20:58.009Z","durationSec":163,"key":"AaKYN9-Rd0qXonARwuoM","file":"components/Dialog.tsx","area":"Gate Guard","headline":"Dialog accessibility tweak left untouched","summary":"The proposed non-native-interactive fix for the dialog component was rolled back because the SonarQube quality gate failed: the change had 0% new-code coverage against an 80% threshold. It can be re-applied once tests cover it.","memorySkipped":3,"gateStatus":"ERROR","newspaperUrl":"newspaper.html"},{"shift":"Shift 7","runId":"night-shift-v2-007-20261222T015058096Z","status":"kept","crashRecovered":false,"startedAt":"2026-12-22T01:50:58.097Z","finishedAt":"2026-12-22T01:53:46.400Z","durationSec":166,"key":"AaKYN99-d0qXonARwuoG","file":"components/friends/BuddyPanels.tsx","area":"Friends","headline":"Friend panel name field no longer grabs focus on open","summary":"The name input in the friend panel auto-focused itself every time it rendered, which could yank focus away from whatever the user was doing and hurt keyboard and screen-reader navigation. The `autoFocus` attribute has been removed.","memorySkipped":3,"gateStatus":"OK","newspaperUrl":"newspaper.html"},{"shift":"Shift 8","runId":"night-shift-v2-008-20261222T022346542Z","status":"kept","crashRecovered":false,"startedAt":"2026-12-22T02:23:46.543Z","finishedAt":"2026-12-22T02:27:10.836Z","durationSec":201,"key":"AaKauuexOd6xvA3GVR5b","file":"components/friends/BuddyPanels.tsx","area":"Friends","headline":"Friend panel Close button no longer steals focus","summary":"The Close button in the same friends panel also auto-focused, causing focus jumps when the panel opened. Removing `autoFocus` keeps the panel's focus behavior predictable for keyboard users.","memorySkipped":4,"gateStatus":"OK","newspaperUrl":"newspaper.html"},{"shift":"Shift 9","runId":"night-shift-v2-009-20261222T025710929Z","status":"reverted","crashRecovered":false,"startedAt":"2026-12-22T02:57:10.930Z","finishedAt":"2026-12-22T03:01:41.484Z","durationSec":264,"key":"AaKYN9-Bd0qXonARwuoI","file":"components/friends/FriendListItem.tsx","area":"Gate Guard","headline":"Friend list item tabIndex change left untouched","summary":"The `tabIndex` cleanup on the friend list item was also rolled back for the same coverage gate failure (0% new-code coverage, 80% required). Adding a small test for that component would unblock it.","memorySkipped":4,"gateStatus":"ERROR","newspaperUrl":"newspaper.html"},{"shift":"Shift 10","runId":"night-shift-v2-010-20261222T033141586Z","status":"kept","crashRecovered":false,"startedAt":"2026-12-22T03:31:41.587Z","finishedAt":"2026-12-22T03:35:16.477Z","durationSec":213,"key":"AaKYN9-Qd0qXonARwuoK","file":"components/TitleBar.tsx","area":"Window UI","headline":"Title bar marked as presentational for assistive tech","summary":"The custom window title bar is a plain div that handles dragging and double-click maximize, which made it look like a non-native interactive control to accessibility tools. It now carries `role=\"presentation\"` so it is treated as decoration rather than a widget, while dragging and maximize still work as before.","memorySkipped":5,"gateStatus":"OK","newspaperUrl":"newspaper.html"},{"shift":"Shift 11","runId":"night-shift-v2-011-20261222T040516600Z","status":"reverted","crashRecovered":false,"startedAt":"2026-12-22T04:05:16.600Z","finishedAt":"2026-12-22T04:06:53.249Z","durationSec":95,"key":"AaKYN99Vd0qXonARwunx","file":"lib/friends/api.ts","area":"Gate Guard","headline":"Friends API promise-handling fix left untouched","summary":"This promise fix was not applied because the pre-fix SonarQube analysis couldn't be fetched, so the change couldn't be validated safely. It remains queued for a later run.","memorySkipped":6,"gateStatus":"ERROR","newspaperUrl":"newspaper.html"},{"shift":"Shift 12","runId":"night-shift-v2-012-20261222T043653349Z","status":"kept","crashRecovered":false,"startedAt":"2026-12-22T04:36:53.349Z","finishedAt":"2026-12-22T04:39:43.533Z","durationSec":168,"key":"BUILD-004","file":"lib/nudge/__tests__/store.test.ts","area":"Nudges","headline":"Nudge storage adapters now covered by tests","summary":"Nudges persist cooldowns, sent logs, recent nudges and chat-seen timestamps in localStorage. A new suite with a fake storage object now verifies those read/write helpers along with cooldown expiry logic, so future changes to Nudge storage won't quietly corrupt saved state.","memorySkipped":7,"gateStatus":"OK","newspaperUrl":"newspaper.html"},{"shift":"Pull-the-Plug","runId":"pull-the-plug-live-4","status":"kept","crashRecovered":true,"startedAt":"2026-12-21T22:43:21Z","finishedAt":"2026-12-21T22:46:59.217Z","durationSec":201,"key":"BUILD-002","file":"lib/crypto/__tests__/safetyNumber.test.ts","area":"Encryption","headline":"Safety Number generation — the code friends compare to catch a middleman — now has a real test suite","summary":"The Safety Number is what lets two Buzz friends verify no one intercepted their encrypted chat: both sides compute identical 30 digits from their public keys, and mismatched digits mean a middleman. The logic existed in lib/crypto/safetyNumber.ts (fixed key ordering so caller order doesn't matter, a domain-labeled hash, and grouping into six 5-digit chunks) but had no test coverage. The new suite uses real libsodium keypairs — the same base64url encoding the app stores — to pin down the format, symmetry, determinism, distinct-pair uniqueness, and the 'Invalid key' error path for malformed or wrong-length keys. Killed mid-run with Ctrl+C after Triage; resumed from Omega checkpoint without repeating Triage.","memorySkipped":1,"gateStatus":"OK","newspaperUrl":"pull-the-plug-newspaper.html"}]};
+
+document.getElementById("hero-headline").textContent = DATA.headline;
+document.getElementById("hero-deck").textContent = DATA.deck;
+document.getElementById("hero-action").textContent = DATA.morningAction;
+
+function esc(s) {
+  return String(s ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+}
+
+function render(filter) {
+  const grid = document.getElementById("shift-grid");
+  const list = DATA.shifts.filter((s) => {
+    if (filter === "kept") return s.status === "kept";
+    if (filter === "reverted") return s.status === "reverted";
+    if (filter === "crash") return s.crashRecovered;
+    return true;
+  });
+  grid.innerHTML = list.map((s) => {
+    const badge = s.crashRecovered
+      ? '<span class="badge b-blue">CRASH RECOVERED · KEPT</span>'
+      : s.status === "kept"
+        ? '<span class="badge b-ok">KEPT · GATE OK</span>'
+        : '<span class="badge b-warn">ROLLED BACK</span>';
+    const timeStr = s.startedAt ? s.startedAt.slice(11, 16) + " UTC" : "";
+    const durStr = s.durationSec ? s.durationSec + "s" : "";
+    return `<article class="card">
+      <div class="card-top">
+        ${badge}
+        <span class="card-meta">${esc(s.shift)} · ${esc(timeStr)}</span>
+      </div>
+      <h3>${esc(s.headline)}</h3>
+      <div class="card-file">${esc(s.file)}</div>
+      <p>${esc(s.summary)}</p>
+      <div class="card-foot">
+        <span>Area: ${esc(s.area)}${durStr ? " · " + durStr : ""} · Mem skips: ${s.memorySkipped}</span>
+        <a href="${esc(s.newspaperUrl)}">Read in Gazette →</a>
+      </div>
+    </article>`;
+  }).join("");
+}
+
+document.getElementById("filters").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-filter]");
+  if (!btn) return;
+  document.querySelectorAll("#filters .pill").forEach((p) => p.classList.remove("active"));
+  btn.classList.add("active");
+  render(btn.dataset.filter);
+});
+
+render("all");
+</script>
 </body>
 </html>

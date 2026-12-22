@@ -6,7 +6,8 @@ import {
   buildMorningNewspaperHtml,
   buildMorningReport,
   buildWebhookDigest,
-  deliverWebhookDigest
+  deliverWebhookDigest,
+  generateTirionEditorial
 } from "./report.js";
 import { buildTriageResult } from "./sonar.js";
 
@@ -157,7 +158,24 @@ export function createAuditTools({
             }
           : null;
 
-      const meta = { runId, workspaceRoot, modelId, agentNote: note ?? "", recovery: recoverySummary };
+      let editorial = null;
+      if (fixResults.mode === "live" && (fixResults.fixed?.length > 0 || fixResults.rejected?.length > 0)) {
+        try {
+          editorial = await generateTirionEditorial({
+            result: fixResults,
+            meta: { runId, workspaceRoot, modelId, recovery: recoverySummary },
+            config,
+            workspaceRoot
+          });
+          if (editorial) {
+            record({ kind: "handover.editorial.generated", source: "tirion" });
+          }
+        } catch {
+          editorial = null;
+        }
+      }
+
+      const meta = { runId, workspaceRoot, modelId, agentNote: note ?? "", recovery: recoverySummary, editorial };
       const report = buildMorningReport(fixResults, meta);
       const newspaper = buildMorningNewspaperHtml(fixResults, meta);
       const digest = buildWebhookDigest(fixResults, meta);
