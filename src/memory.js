@@ -95,6 +95,31 @@ export function createAuditMemory(stateDir) {
       });
     },
 
+    async findPriorCompletion({ issueKey, excludeRunId }) {
+      if (!issueKey) {
+        return null;
+      }
+      const tag = issueTag(issueKey);
+      const records = await listWorkspaceRecords();
+      for (const record of records) {
+        if (!record.tags?.includes(OUTCOME_TAG) || !record.tags?.includes(tag)) {
+          continue;
+        }
+        const meta = record.metadata ?? {};
+        if (excludeRunId && meta.runId === excludeRunId) {
+          continue;
+        }
+        if (meta.status !== "fixed") {
+          return null;
+        }
+        return {
+          runId: meta.runId ?? "prior-run",
+          recordedAt: meta.recordedAt ?? record.createdAt ?? null
+        };
+      }
+      return null;
+    },
+
     async findPriorRejection({ issueKey, fileSha256, excludeRunId }) {
       if (!issueKey || !fileSha256) {
         return null;

@@ -64,6 +64,11 @@ export function resolveConfig(overrides = {}) {
   const runsDir = resolve(workspaceRoot, overrides.runsDir ?? env.OMEGA_RUNS_DIR ?? "runs");
   const stateDir = resolve(workspaceRoot, overrides.stateDir ?? env.OMEGA_STATE_DIR ?? ".omega-state");
   const scheduleFile = resolve(workspaceRoot, overrides.scheduleFile ?? env.OMEGA_SCHEDULE_FILE ?? "schedule.json");
+  const rawBacklogFile = overrides.backlogFile ?? env.NIGHT_SHIFT_BACKLOG_FILE;
+  const backlogFile =
+    rawBacklogFile && String(rawBacklogFile).trim()
+      ? resolve(workspaceRoot, String(rawBacklogFile).trim())
+      : null;
   const rawHour = overrides.scheduleHourUtc ?? env.OMEGA_SCHEDULE_HOUR_UTC ?? DEFAULT_SCHEDULE_HOUR_UTC;
   const scheduleHourUtc = Number(rawHour);
 
@@ -96,6 +101,7 @@ export function resolveConfig(overrides = {}) {
     runsDir,
     stateDir,
     scheduleFile,
+    backlogFile,
     scheduleHourUtc,
     modelEnv: env,
     liveModel,

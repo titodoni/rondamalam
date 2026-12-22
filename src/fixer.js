@@ -37,7 +37,43 @@ export function saveProgress(config, runId, progress) {
   return record;
 }
 
+const BUILD_TASK_TYPE = "BUILD_TASK";
+
+function buildTaskPrompt(issue, config) {
+  const lines = [
+    "Build exactly one backlog task in this repository.",
+    "",
+    `Task key: ${issue.key}`,
+    `Project: ${config.sonarProjectKey}`,
+    `File: ${issue.file}`,
+    `Title: ${issue.message}`,
+    `Message: ${issue.message}`
+  ];
+  const description = typeof issue.description === "string" ? issue.description.trim() : "";
+  if (description) {
+    lines.push(`Description: ${description}`);
+  }
+  const criteria = Array.isArray(issue.acceptanceCriteria)
+    ? issue.acceptanceCriteria.filter((item) => typeof item === "string" && item.trim() !== "")
+    : [];
+  if (criteria.length > 0) {
+    lines.push("", "Acceptance criteria:", ...criteria.map((item) => `- ${item}`));
+  }
+  lines.push(
+    "",
+    "Constraints:",
+    "- Implement the task described above.",
+    "- Add or update unit tests covering the implementation.",
+    "- Keep changes focused so local tests, build, and the SonarQube quality gate pass.",
+    "- Do not commit, push, or create branches."
+  );
+  return lines.join("\n");
+}
+
 export function buildTirionPrompt(issue, config) {
+  if (issue.type === BUILD_TASK_TYPE) {
+    return buildTaskPrompt(issue, config);
+  }
   return [
     "Fix exactly one SonarQube issue in this repository.",
     "",
@@ -53,6 +89,7 @@ export function buildTirionPrompt(issue, config) {
     "Constraints:",
     "- Make the smallest safe change that resolves this issue.",
     "- Do not modify unrelated files or behavior.",
+    "- Add or update unit tests covering the changed lines when practical so local checks, build, and SonarQube new-code coverage pass.",
     "- Do not commit, push, or create branches.",
     "- If the issue cannot be fixed safely, make no changes and explain why."
   ].join("\n");
@@ -131,16 +168,45 @@ function captureFixDiff(backupDir, workspaceRoot, relativeFile) {
   }
   const beforePath = join(backupDir, "files", relativeFile);
   const afterPath = join(workspaceRoot, relativeFile);
-  if (!existsSync(beforePath) || !existsSync(afterPath)) {
+  if (!existsSync(afterPath)) {
     return null;
   }
   try {
-    const beforeText = readFileSync(beforePath, "utf8");
+    const beforeText = existsSync(beforePath) ? readFileSync(beforePath, "utf8") : "";
     const afterText = readFileSync(afterPath, "utf8");
     return buildUnifiedDiffSnippet({ beforeText, afterText, filePath: relativeFile });
   } catch {
     return null;
   }
+}
+
+async function skipCompletedBuildTask({ issue, memory, runId, progress, config, memorySkipped, logEvent }) {
+  if (!memory || issue.type !== BUILD_TASK_TYPE) {
+    return false;
+  }
+  const prior = await memory.findPriorCompletion({ issueKey: issue.key, excludeRunId: runId });
+  if (!prior) {
+    return false;
+  }
+  const reason = `Previously completed in shift ${prior.runId}.`;
+  const outcome = {
+    ...issueSummary(issue),
+    priorRunId: prior.runId,
+    reason,
+    finishedAt: nowIso()
+  };
+  progress.issues[issue.key] = {
+    ...issueSummary(issue),
+    status: "memory_skipped",
+    priorRunId: prior.runId,
+    reason,
+    outcome,
+    finishedAt: outcome.finishedAt
+  };
+  saveProgress(config, runId, progress);
+  memorySkipped.push(outcome);
+  logSafely(logEvent, { kind: "issue.memory_skipped", issueKey: issue.key, priorRunId: prior.runId });
+  return true;
 }
 
 function recoverInterruptedIssue({ issue, existing, workspaceRoot, snapshotRestorer, progress, config, runId, rejected, logEvent }) {
@@ -268,19 +334,24 @@ export async function runFixLoop({
       }
     }
 
+    if (await skipCompletedBuildTask({ issue, memory, runId, progress, config, memorySkipped, logEvent })) {
+      continue;
+    }
+
     const targetPath = issue.file ? join(workspaceRoot, issue.file) : null;
     const preFixSha256 = hashFileIfExists(targetPath);
+    const rejectionFingerprint = preFixSha256 ?? (issue.type === BUILD_TASK_TYPE ? "missing" : null);
 
-    if (memory && skipPriorRejections && preFixSha256) {
+    if (memory && skipPriorRejections && rejectionFingerprint) {
       const prior = await memory.findPriorRejection({
         issueKey: issue.key,
-        fileSha256: preFixSha256,
+        fileSha256: rejectionFingerprint,
         excludeRunId: runId
       });
       if (prior) {
         const outcome = {
           ...issueSummary(issue),
-          fileSha256: preFixSha256,
+          fileSha256: rejectionFingerprint,
           priorRunId: prior.runId,
           reason: prior.reason,
           finishedAt: nowIso()
@@ -289,7 +360,7 @@ export async function runFixLoop({
           ...issueSummary(issue),
           status: "memory_skipped",
           priorRunId: prior.runId,
-          fileSha256: preFixSha256,
+          fileSha256: rejectionFingerprint,
           reason: prior.reason,
           outcome,
           finishedAt: outcome.finishedAt
@@ -300,7 +371,7 @@ export async function runFixLoop({
           kind: "issue.memory_skipped",
           issueKey: issue.key,
           priorRunId: prior.runId,
-          fileSha256: preFixSha256
+          fileSha256: rejectionFingerprint
         });
         continue;
       }
@@ -436,12 +507,12 @@ export async function runFixLoop({
       };
       saveProgress(config, runId, progress);
       rejected.push(outcome);
-      if (memory && preFixSha256) {
+      if (memory && rejectionFingerprint) {
         await memory.saveIssueOutcome({
           runId,
           issue,
           status: "rejected",
-          fileSha256: preFixSha256,
+          fileSha256: rejectionFingerprint,
           reason: finalReason,
           gateStatus: outcome.gate?.status ?? null
         });
@@ -557,12 +628,13 @@ export async function runFixLoop({
     };
     saveProgress(config, runId, progress);
     fixed.push(outcome);
-    if (memory && preFixSha256) {
+    if (memory) {
+      const fileSha256 = preFixSha256 ?? hashFileIfExists(targetPath);
       await memory.saveIssueOutcome({
         runId,
         issue,
         status: "fixed",
-        fileSha256: preFixSha256,
+        fileSha256: fileSha256 ?? "created",
         gateStatus: gate.status ?? "OK"
       });
     }

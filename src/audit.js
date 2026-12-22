@@ -412,7 +412,8 @@ export async function runAudit(options = {}) {
       sonarProjectKey: config.sonarProjectKey,
       sonarOrganization: config.sonarOrganization,
       localCheckCommand: config.localCheckCommand,
-      maxIssuesPerShift: config.maxIssuesPerShift
+      maxIssuesPerShift: config.maxIssuesPerShift,
+      backlogFile: config.backlogFile ?? null
     },
     input: workflowInput,
     startedAt: nowIso(),

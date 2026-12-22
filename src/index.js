@@ -39,6 +39,7 @@ function configFromFlags(flags, env) {
     runsDir: flags["runs-dir"],
     stateDir: flags["state-dir"],
     scheduleFile: flags["schedule-file"],
+    backlogFile: flags["backlog-file"],
     sonarProjectKey: flags["project-key"],
     sonarOrganization: flags.organization,
     localCheckCommand: flags["local-check"],

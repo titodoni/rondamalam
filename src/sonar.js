@@ -34,6 +34,9 @@ export const UNSAFE_RULE_KEYS = new Set([
 ]);
 
 const SAFE_TYPES = new Set(["CODE_SMELL", "BUG"]);
+const BUILD_TASK_TYPE = "BUILD_TASK";
+const DEFAULT_BACKLOG_RULE = "night-shift:build-task";
+const COMPLETED_BACKLOG_STATUSES = new Set(["DONE", "COMPLETED"]);
 const DEFAULT_PAGE_SIZE = 500;
 const DEFAULT_FETCH_TIMEOUT_MS = 15_000;
 
@@ -74,6 +77,48 @@ export function loadSampleIssues() {
     throw new Error("Bundled sample issue list must be a JSON array");
   }
   return parsed;
+}
+
+function isOpenBacklogTask(raw) {
+  if (!raw || typeof raw !== "object") {
+    return false;
+  }
+  const status = String(raw.status ?? "OPEN").toUpperCase();
+  return !COMPLETED_BACKLOG_STATUSES.has(status);
+}
+
+function normalizeBacklogTask(raw) {
+  return {
+    key: String(raw.key ?? raw.id ?? ""),
+    rule: String(raw.rule ?? DEFAULT_BACKLOG_RULE),
+    severity: String(raw.severity ?? "MAJOR").toUpperCase(),
+    type: BUILD_TASK_TYPE,
+    component: null,
+    file: typeof raw.file === "string" ? raw.file : null,
+    line: null,
+    message: String(raw.message ?? raw.title ?? ""),
+    description: String(raw.description ?? ""),
+    acceptanceCriteria: Array.isArray(raw.acceptanceCriteria)
+      ? raw.acceptanceCriteria.map((item) => String(item))
+      : [],
+    status: String(raw.status ?? "OPEN").toUpperCase()
+  };
+}
+
+export function loadBacklogTasks(backlogFile) {
+  if (!backlogFile || !existsSync(backlogFile)) {
+    return [];
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(backlogFile, "utf8"));
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(parsed)) {
+    return [];
+  }
+  return parsed.filter(isOpenBacklogTask).map(normalizeBacklogTask);
 }
 
 export async function fetchSonarIssues({
@@ -192,26 +237,45 @@ export function rankIssues(issues) {
     .map((issue, index) => ({ ...issue, rank: index + 1 }));
 }
 
-export function classifyIssue(issue, { workspaceRoot, unsafeRules = UNSAFE_RULE_KEYS } = {}) {
+function workspaceFilePath(file, workspaceRoot) {
+  if (isAbsolute(file)) {
+    return null;
+  }
+  const root = resolve(workspaceRoot ?? process.cwd());
+  const fullPath = resolve(root, file);
+  const relativePath = relative(root, fullPath);
+  if (!relativePath || relativePath.startsWith("..") || isAbsolute(relativePath)) {
+    return null;
+  }
+  return fullPath;
+}
+
+function securityReason(issue, unsafeRules) {
   if (issue.type === "VULNERABILITY" || issue.type === "SECURITY_HOTSPOT") {
-    return { safe: false, unsafeReason: "Security issue requires human review." };
+    return "Security issue requires human review.";
   }
   if (unsafeRules.has(issue.rule)) {
-    return { safe: false, unsafeReason: `Rule ${issue.rule} is on the unsafe-rule denylist.` };
+    return `Rule ${issue.rule} is on the unsafe-rule denylist.`;
   }
-  if (!SAFE_TYPES.has(issue.type)) {
-    return { safe: false, unsafeReason: `Unsupported issue type ${issue.type}.` };
+  return null;
+}
+
+function classifyBuildTask(issue, workspaceRoot) {
+  if (typeof issue.file !== "string" || issue.file.trim() === "") {
+    return { safe: false, unsafeReason: "Issue has no local file path." };
   }
+  if (!workspaceFilePath(issue.file, workspaceRoot)) {
+    return { safe: false, unsafeReason: "Issue file path is outside the workspace." };
+  }
+  return { safe: true, unsafeReason: null };
+}
+
+function classifySonarIssue(issue, workspaceRoot) {
   if (!issue.file) {
     return { safe: false, unsafeReason: "Issue has no local file path." };
   }
-  if (isAbsolute(issue.file)) {
-    return { safe: false, unsafeReason: "Issue file path is outside the workspace." };
-  }
-  const root = resolve(workspaceRoot ?? process.cwd());
-  const fullPath = resolve(root, issue.file);
-  const relativePath = relative(root, fullPath);
-  if (relativePath.startsWith("..") || isAbsolute(relativePath)) {
+  const fullPath = workspaceFilePath(issue.file, workspaceRoot);
+  if (!fullPath) {
     return { safe: false, unsafeReason: "Issue file path is outside the workspace." };
   }
   if (!existsSync(fullPath) || !statSync(fullPath).isFile()) {
@@ -221,6 +285,20 @@ export function classifyIssue(issue, { workspaceRoot, unsafeRules = UNSAFE_RULE_
     return { safe: false, unsafeReason: "Issue has no local line number." };
   }
   return { safe: true, unsafeReason: null };
+}
+
+export function classifyIssue(issue, { workspaceRoot, unsafeRules = UNSAFE_RULE_KEYS } = {}) {
+  const security = securityReason(issue, unsafeRules);
+  if (security) {
+    return { safe: false, unsafeReason: security };
+  }
+  if (issue.type === BUILD_TASK_TYPE) {
+    return classifyBuildTask(issue, workspaceRoot);
+  }
+  if (!SAFE_TYPES.has(issue.type)) {
+    return { safe: false, unsafeReason: `Unsupported issue type ${issue.type}.` };
+  }
+  return classifySonarIssue(issue, workspaceRoot);
 }
 
 export function triageIssues({ issues, workspaceRoot, unsafeRules = UNSAFE_RULE_KEYS }) {
@@ -240,7 +318,8 @@ export function triageIssues({ issues, workspaceRoot, unsafeRules = UNSAFE_RULE_
 export async function buildTriageResult(config, options = {}) {
   const { workspaceRoot = config.workspaceRoot, fetchImpl, timeoutMs } = options;
   const fetched = await fetchTriageIssues(config, { fetchImpl, timeoutMs });
-  const triaged = triageIssues({ issues: fetched.issues, workspaceRoot });
+  const backlogTasks = loadBacklogTasks(config.backlogFile);
+  const triaged = triageIssues({ issues: [...fetched.issues, ...backlogTasks], workspaceRoot });
   return {
     ...fetched,
     fetchedAt: nowIso(),

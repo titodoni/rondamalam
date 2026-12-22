@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { findLatestRunId, runOrResumeAudit } from "../src/audit.js";
@@ -62,6 +62,39 @@ test("CLI main handles init, tick, demo, soak, and invalid subcommands", async (
 
   const badCode = await main(["unknown-subcommand", ...baseFlags], opts);
   assert.equal(badCode, 1);
+});
+
+test("CLI parses --backlog-file and persists it in saved config", async (t) => {
+  const workspace = createTempWorkspace(t);
+  const backlogPath = join(workspace.root, "backlog.json");
+  writeFileSync(
+    backlogPath,
+    JSON.stringify([{ key: "CLI-BUILD-1", file: "src/new-cli.js", title: "Build CLI feature", status: "OPEN" }]),
+    "utf8"
+  );
+  const code = await main(
+    [
+      "demo",
+      "--workspace-root",
+      workspace.root,
+      "--runs-dir",
+      workspace.runsDir,
+      "--state-dir",
+      workspace.stateDir,
+      "--schedule-file",
+      workspace.scheduleFile,
+      "--run-id",
+      "cli-backlog",
+      "--backlog-file",
+      "backlog.json"
+    ],
+    { loadEnv: false, env: { TIRION_COMMAND: "/nonexistent-tirion-cli" } }
+  );
+  assert.equal(code, 0);
+  const state = JSON.parse(readFileSync(join(workspace.stateDir, "runs", "cli-backlog.json"), "utf8"));
+  assert.equal(state.savedConfig.backlogFile, backlogPath);
+  const triage = JSON.parse(readFileSync(join(workspace.runsDir, "cli-backlog", "triage.json"), "utf8"));
+  assert.ok(triage.issues.some((issue) => issue.key === "CLI-BUILD-1" && issue.type === "BUILD_TASK"));
 });
 
 test("findLatestRunId, runOrResumeAudit, and loadDotEnv work cleanly", async (t) => {

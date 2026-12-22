@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { resolveConfig } from "../src/config.js";
@@ -6,6 +7,7 @@ import {
   buildTriageResult,
   classifyIssue,
   fetchTriageIssues,
+  loadBacklogTasks,
   normalizeIssue,
   rankIssues,
   SAMPLE_MODE_NOTICE,
@@ -175,6 +177,118 @@ test("buildTriageResult includes fetched timestamp and ranked safe issues", asyn
   assert.equal(result.safeIssues.length, 1);
   assert.equal(result.safeIssues[0].key, "SAMPLE-SAFE-1");
   assert.equal(result.humanAttention.length, 2);
+});
+
+test("loadBacklogTasks filters completed tasks and normalizes build tasks", (t) => {
+  const workspace = createTempWorkspace(t);
+  assert.deepEqual(loadBacklogTasks(null), []);
+  assert.deepEqual(loadBacklogTasks(join(workspace.root, "missing-backlog.json")), []);
+
+  const invalidPath = join(workspace.root, "invalid-backlog.json");
+  writeFileSync(invalidPath, "{not json", "utf8");
+  assert.deepEqual(loadBacklogTasks(invalidPath), []);
+
+  const objectPath = join(workspace.root, "object-backlog.json");
+  writeFileSync(objectPath, JSON.stringify({ key: "not-an-array" }), "utf8");
+  assert.deepEqual(loadBacklogTasks(objectPath), []);
+
+  const backlogPath = join(workspace.root, "backlog.json");
+  writeFileSync(
+    backlogPath,
+    JSON.stringify([
+      {
+        key: "BUILD-1",
+        rule: "custom:rule",
+        severity: "minor",
+        file: "src/new-feature.js",
+        title: "Build feature",
+        description: "Implement the feature",
+        acceptanceCriteria: ["Tests pass", "Coverage high"],
+        status: "open"
+      },
+      { id: "BUILD-2", status: "in-progress" },
+      { key: "BUILD-3", status: "DONE" },
+      { key: "BUILD-4", status: "completed" },
+      null
+    ]),
+    "utf8"
+  );
+  const tasks = loadBacklogTasks(backlogPath);
+  assert.equal(tasks.length, 2);
+  assert.deepEqual(tasks[0], {
+    key: "BUILD-1",
+    rule: "custom:rule",
+    severity: "MINOR",
+    type: "BUILD_TASK",
+    component: null,
+    file: "src/new-feature.js",
+    line: null,
+    message: "Build feature",
+    description: "Implement the feature",
+    acceptanceCriteria: ["Tests pass", "Coverage high"],
+    status: "OPEN"
+  });
+  assert.deepEqual(tasks[1], {
+    key: "BUILD-2",
+    rule: "night-shift:build-task",
+    severity: "MAJOR",
+    type: "BUILD_TASK",
+    component: null,
+    file: null,
+    line: null,
+    message: "",
+    description: "",
+    acceptanceCriteria: [],
+    status: "IN-PROGRESS"
+  });
+});
+
+test("classifyIssue accepts BUILD_TASK files that exist or will be created and rejects escapes", (t) => {
+  const workspace = createTempWorkspace(t);
+  const existing = { key: "B1", rule: "night-shift:build-task", severity: "MAJOR", type: "BUILD_TASK", file: "src/app.js", line: null };
+  const newFile = { ...existing, key: "B2", file: "src/brand-new.js" };
+  assert.equal(classifyIssue(existing, { workspaceRoot: workspace.root }).safe, true);
+  assert.equal(classifyIssue(newFile, { workspaceRoot: workspace.root }).safe, true);
+  assert.match(
+    classifyIssue({ ...newFile, file: "../outside.js" }, { workspaceRoot: workspace.root }).unsafeReason,
+    /outside the workspace/
+  );
+  assert.match(
+    classifyIssue({ ...newFile, file: join(workspace.root, "src", "app.js") }, { workspaceRoot: workspace.root }).unsafeReason,
+    /outside the workspace/
+  );
+  assert.match(
+    classifyIssue({ ...newFile, file: "   " }, { workspaceRoot: workspace.root }).unsafeReason,
+    /no local file path/
+  );
+});
+
+test("resolveConfig and buildTriageResult include configured backlog tasks", async (t) => {
+  const workspace = createTempWorkspace(t);
+  const backlogPath = join(workspace.root, "backlog.json");
+  writeFileSync(
+    backlogPath,
+    JSON.stringify([{ key: "BUILD-TRIAGE-1", file: "src/new-feature.js", title: "Build new feature" }]),
+    "utf8"
+  );
+  assert.equal(resolveConfig({ workspaceRoot: workspace.root, env: {} }).backlogFile, null);
+  assert.equal(
+    resolveConfig({ workspaceRoot: workspace.root, env: { NIGHT_SHIFT_BACKLOG_FILE: "backlog.json" } }).backlogFile,
+    backlogPath
+  );
+  assert.equal(
+    resolveConfig({ workspaceRoot: workspace.root, env: { NIGHT_SHIFT_BACKLOG_FILE: "ignored.json" }, backlogFile: "backlog.json" })
+      .backlogFile,
+    backlogPath
+  );
+
+  const config = resolveConfig({ workspaceRoot: workspace.root, env: { NIGHT_SHIFT_BACKLOG_FILE: "backlog.json" } });
+  const result = await buildTriageResult(config, { workspaceRoot: workspace.root });
+  const buildTask = result.issues.find((issue) => issue.key === "BUILD-TRIAGE-1");
+  assert.ok(buildTask);
+  assert.equal(buildTask.type, "BUILD_TASK");
+  assert.equal(buildTask.safe, true);
+  assert.ok(result.safeIssues.some((issue) => issue.key === "BUILD-TRIAGE-1"));
 });
 
 test("sonarUrl trims trailing slashes and omits empty query values", () => {

@@ -1,0 +1,63 @@
+[
+  {
+    "id": "BUILD-001",
+    "title": "Build unit test suite for profile and message validation rules",
+    "severity": "CRITICAL",
+    "file": "lib/validation/__tests__/profile.test.ts",
+    "description": "Create comprehensive Vitest unit tests for lib/validation/profile.ts covering email, password length bounds, display name derivation and limits, status/nowPlaying/messageBody limits, and checkAvatar size and MIME type validation.",
+    "acceptanceCriteria": [
+      "Test isValidEmail, isValidPassword, displayNameFromEmail, isValidDisplayName, isValidStatus, isValidNowPlaying, isValidMessageBody, and checkAvatar including boundary and invalid inputs.",
+      "Do not modify lib/validation/profile.ts unless a real bug is discovered.",
+      "Verify with `npm test && npm run typecheck && npx next build --webpack` (use `--webpack`, not Turbopack `npm run build`, because node_modules is symlinked in this worktree)."
+    ]
+  },
+  {
+    "id": "BUILD-002",
+    "title": "Build unit test suite for cryptographic Safety Number generation",
+    "severity": "CRITICAL",
+    "file": "lib/crypto/__tests__/safetyNumber.test.ts",
+    "description": "Create Vitest unit tests for lib/crypto/safetyNumber.ts using real libsodium public keys generated via sodium.crypto_box_keypair() encoded with URLSAFE_NO_PADDING.",
+    "acceptanceCriteria": [
+      "Verify 30-digit output formatted as six 5-digit space-separated groups.",
+      "Verify order symmetry: safetyNumber(keyA, keyB) equals safetyNumber(keyB, keyA) and is deterministic.",
+      "Verify distinct key pairs produce different safety numbers and malformed or wrong-length keys throw 'Invalid key'.",
+      "Verify with `npm test && npm run typecheck && npx next build --webpack` (use `--webpack`, not Turbopack `npm run build`, because node_modules is symlinked in this worktree)."
+    ]
+  },
+  {
+    "id": "BUILD-003",
+    "title": "Build unit test suite for plain-text conversation formatting and clipboard copy",
+    "severity": "CRITICAL",
+    "file": "lib/chat/__tests__/copy.test.ts",
+    "description": "Create Vitest unit tests for lib/chat/copy.ts covering conversationText formatting and copyText clipboard behavior under Vitest's node environment.",
+    "acceptanceCriteria": [
+      "Test conversationText with mine messages, friend messages, system lines, formatted timestamps, null timestamps, and empty conversation lists.",
+      "Test copyText success path using a stubbed navigator.clipboard.writeText and verify cleanup of global stubs after each test.",
+      "Verify with `npm test && npm run typecheck && npx next build --webpack` (use `--webpack`, not Turbopack `npm run build`, because node_modules is symlinked in this worktree)."
+    ]
+  },
+  {
+    "id": "BUILD-004",
+    "title": "Build unit test suite for Nudge localStorage store adapters",
+    "severity": "MAJOR",
+    "file": "lib/nudge/__tests__/store.test.ts",
+    "description": "Create Vitest unit tests for lib/nudge/store.ts covering cooldownKey, loadSentLog, recordDeliveredNudge, loadCooldown, loadRecentNudges, saveReceivedNudge, and announceChatSeen with stubbed localStorage.",
+    "acceptanceCriteria": [
+      "Verify sent log persistence, per-friend cooldown recording and restoration, recent nudge saving, and chat-seen announcement payloads.",
+      "Verify graceful fallback behavior when localStorage is unavailable or throws.",
+      "Verify with `npm test && npm run typecheck && npx next build --webpack` (use `--webpack`, not Turbopack `npm run build`, because node_modules is symlinked in this worktree)."
+    ]
+  },
+  {
+    "id": "BUILD-005",
+    "title": "Build unit test suite for SupabaseConfigError formatting and metadata",
+    "severity": "MAJOR",
+    "file": "lib/supabase/__tests__/config-error.test.ts",
+    "description": "Create Vitest unit tests for lib/supabase/config-error.ts verifying error inheritance, name, missing-variable list preservation, and formatted guidance message.",
+    "acceptanceCriteria": [
+      "Verify SupabaseConfigError is an instance of Error with name 'SupabaseConfigError'.",
+      "Verify single and multiple missing env vars are listed in message and preserved in the missing property.",
+      "Verify with `npm test && npm run typecheck && npx next build --webpack` (use `--webpack`, not Turbopack `npm run build`, because node_modules is symlinked in this worktree)."
+    ]
+  }
+]
